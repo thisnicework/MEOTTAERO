@@ -132,9 +132,9 @@ function loadSemesters() {
             </p>
 
             <div style="margin-top: 1.5rem; margin-bottom: 1.5rem;">
-              <a href="https://docs.google.com/forms/d/e/1FAIpQLSeirM7GI9dBH9-5vOb_Xgud5PGHcCHYVTNthRP5PXU6ChLRmQ/viewform" target="_blank" rel="noopener noreferrer" class="no-arrow" style="display: block; width: 100%; text-align: center; text-decoration: none; padding: 0.85rem 1.25rem; border: 1px solid var(--color-fg); background: var(--color-fg); color: var(--color-bg); font-weight: bold; font-size: 1rem; box-sizing: border-box;">
-                댄스 마라톤 신청하기 (REGISTER) ↗
-              </a>
+              <button type="button" class="submit-btn bold" disabled style="display: block; width: 100%; box-sizing: border-box;">
+                댄스 마라톤 신청하기 (신청 마감)
+              </button>
             </div>
 
             <div style="margin-top: 1.5rem; margin-bottom: 1.5rem; line-height: 1.6; font-size: 0.95rem;">

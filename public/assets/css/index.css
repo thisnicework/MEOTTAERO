@@ -606,6 +606,18 @@ main img + * {
 	max-width: 480px;
 }
 
+.booking-section.booking-closed {
+	position: relative;
+	user-select: none;
+	opacity: 0.4;
+	filter: grayscale(100%);
+	cursor: not-allowed;
+}
+
+.booking-section.booking-closed .booking-form {
+	pointer-events: none;
+}
+
 .booking-form {
 	display: flex;
 	flex-direction: column;

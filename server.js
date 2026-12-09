@@ -463,6 +463,10 @@ function isValidPhone(phoneStr) {
 app.post('/projects/:semesterId/book', async (req, res) => {
   const { semesterId } = req.params;
 
+  if (['the-sia-vol-2', '다놀다농', '춤출자유vol-2', 'dance-marathon'].includes(semesterId)) {
+    return res.status(403).json({ error: '신청이 마감된 행사입니다.' });
+  }
+
   try {
     const capacities = await db.getCapacities();
     const bookings = await db.getBookings();

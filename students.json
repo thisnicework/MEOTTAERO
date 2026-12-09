@@ -1,15 +1,7 @@
 [
   {
-    "id": "daeun-kim",
-    "name": "Daeun Kim"
-  },
-  {
     "id": "eunji-cho",
     "name": "Eunji Cho"
-  },
-  {
-    "id": "hyungjin-ahn",
-    "name": "Hyungjin Ahn"
   },
   {
     "id": "hyungmo-kim",
@@ -18,6 +10,14 @@
   {
     "id": "hyunjun-ahn",
     "name": "Hyunjun Ahn"
+  },
+  {
+    "id": "daeun-kim",
+    "name": "Daeun Kim"
+  },
+  {
+    "id": "hyungjin-ahn",
+    "name": "Hyungjin Ahn"
   },
   {
     "id": "pyeonghwa-jang",
