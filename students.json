@@ -1,34 +1,50 @@
 [
   {
     "id": "eunji-cho",
-    "name": "Eunji Cho"
+    "name": "Eunji Cho",
+    "instagram": "__jon_ji",
+    "photo": "/profile/eunji-cho.jpeg"
   },
   {
     "id": "hyungmo-kim",
-    "name": "Hyungmo Kim"
+    "name": "Hyungmo Kim",
+    "instagram": "rock.bawe",
+    "photo": "/profile/hyungmo-kim.jpeg"
   },
   {
     "id": "hyunjun-ahn",
-    "name": "Hyunjun Ahn"
+    "name": "Hyunjun Ahn",
+    "instagram": "thisnicework",
+    "photo": "/profile/hyunjun-ahn.jpeg"
   },
   {
     "id": "daeun-kim",
-    "name": "Daeun Kim"
+    "name": "Daeun Kim",
+    "instagram": "t0r1nsight",
+    "photo": "/profile/daeun-kim.jpeg"
   },
   {
     "id": "hyungjin-ahn",
-    "name": "Hyungjin Ahn"
+    "name": "Hyungjin Ahn",
+    "instagram": "98.0811",
+    "photo": "/profile/hyungjin-ahn.jpeg"
   },
   {
     "id": "pyeonghwa-jang",
-    "name": "Pyeonghwa Jang"
+    "name": "Pyeonghwa Jang",
+    "instagram": "jang_peace",
+    "photo": "/profile/pyeonghwa-jang.jpeg"
   },
   {
     "id": "sunhwi-jang",
-    "name": "Sunhwi Jang"
+    "name": "Sunhwi Jang",
+    "instagram": "hvv1ni",
+    "photo": "/profile/sunhwi-jang.jpeg"
   },
   {
     "id": "jinyoung-jeong",
-    "name": "Jinyoung Jeong"
+    "name": "Jinyoung Jeong",
+    "instagram": "yddeenn",
+    "photo": "/profile/jinyoung-jeong.jpeg"
   }
 ]

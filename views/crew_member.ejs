@@ -33,6 +33,19 @@
     </div>
     <hr>
     <div class="projects">
+      <% if (activeStudent.photo) { %>
+        <img src="<%= activeStudent.photo %>" alt="<%= activeStudent.name %>"
+          style="max-width: 280px; width: 100%; height: auto; display: block; margin-bottom: 1rem;">
+      <% } %>
+      <% if (activeStudent.instagram) { %>
+        <p style="margin-bottom: 1.5rem;">
+          <a href="https://instagram.com/<%= activeStudent.instagram %>" target="_blank" rel="noopener noreferrer">@<%= activeStudent.instagram %></a>
+        </p>
+      <% } %>
+      <% if (activeStudent.photo) { %>
+        <img src="<%= activeStudent.photo %>" alt="<%= activeStudent.name %>"
+          style="max-width: 480px; width: 100%; height: auto; display: block; margin-bottom: 1.5rem;">
+      <% } %>
       <% if (projects.length === 0) { %>
         <% if (activeStudent.description) { %>
           <div class="description" style="line-height: 1.6; white-space: pre-line; font-size: 0.95rem; color: var(--color-fg);"><%= activeStudent.description %></div>
