@@ -42,6 +42,71 @@ function loadStudents() {
 function loadSemesters() {
   const semestersRaw = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'semesters.json'), 'utf8'));
   return semestersRaw.map(sem => {
+    if (sem.id === 'sunset-camp') {
+      return {
+        ...sem,
+        description: `
+          <div class="project-text" style="max-width: 480px; margin-bottom: 2rem;">
+            <p class="bold" style="font-size: 1.25rem; margin-bottom: 0.5rem; color: var(--color-high);">Sunset Camp</p>
+            <p class="bold" style="margin-bottom: 1.25rem; font-size: 0.95rem; line-height: 1.6;">
+              노을빛이 번지는 곳에서 올해의 마지막 인사를 전합니다
+            </p>
+            <p style="margin-bottom: 1.25rem; font-size: 0.95rem; line-height: 1.6;">
+              모든 게 마무리되는 것 같은 기분이 드는 겨울에<br>
+              라이브 앰비언트 음악과 함께 이 계절을 느끼고, 걷고, 쉬어 가세요
+            </p>
+            <p style="margin-bottom: 1.5rem; font-size: 0.95rem; line-height: 1.6;">
+              가만히 앉아 기타 소리를 듣고,<br>
+              말하고 싶었던 진심을 전하고,<br>
+              털어내고 싶은 말은 갈아 버리고,<br>
+              누군가의 품이 필요하면 안아 주는 공간
+            </p>
+
+            <p class="bold" style="color: var(--color-high);">✪ Open at</p>
+            <p style="margin-bottom: 1rem;">12.10 (목) PM 8:30 – 10:00</p>
+
+            <p class="bold" style="color: var(--color-high);">✪ Location</p>
+            <p style="margin-bottom: 1.5rem;">📍 아텍 301</p>
+
+            <div style="margin-top: 1.5rem; margin-bottom: 1.5rem;">
+              <a href="https://forms.gle/Hwu4B1rwrWjHXgfK7" target="_blank" rel="noopener noreferrer" class="no-arrow" style="display: block; width: 100%; text-align: center; text-decoration: none; padding: 0.85rem 1.25rem; border: 1px solid var(--color-fg); background: var(--color-fg); color: var(--color-bg); font-weight: bold; font-size: 1rem; box-sizing: border-box;">
+                Sunset Camp 신청하기 (REGISTER) ↗
+              </a>
+            </div>
+
+            <p class="bold" style="color: var(--color-high);">✪ Ambient Live Music</p>
+            <p style="margin-bottom: 1rem; line-height: 1.6;">
+              안형진 <a href="https://instagram.com/98.0811" target="_blank" rel="noopener noreferrer">@98.0811</a><br>
+              신원준 <a href="https://instagram.com/ciaxsopos" target="_blank" rel="noopener noreferrer">@ciaxsopos</a>
+            </p>
+
+            <p class="bold" style="color: var(--color-high);">✪ Sound Engineer</p>
+            <p style="margin-bottom: 1rem;">
+              서우림 <a href="https://instagram.com/al_pha_pha_" target="_blank" rel="noopener noreferrer">@al_pha_pha_</a>
+            </p>
+
+            <p class="bold" style="color: var(--color-high);">✪ Sunset</p>
+            <p style="margin-bottom: 1rem;">
+              박재욱 <a href="https://instagram.com/pju02" target="_blank" rel="noopener noreferrer">@pju02</a>
+            </p>
+
+            <p class="bold" style="color: var(--color-high);">✪ Performer</p>
+            <p style="margin-bottom: 1rem; line-height: 1.6;">
+              고희원 <a href="https://instagram.com/hlwon" target="_blank" rel="noopener noreferrer">@hlwon</a><br>
+              김예인 <a href="https://instagram.com/vpdls.7el" target="_blank" rel="noopener noreferrer">@vpdls.7el</a><br>
+              박가은 <a href="https://instagram.com/gaexxn" target="_blank" rel="noopener noreferrer">@gaexxn</a><br>
+              박경민 <a href="https://instagram.com/worldno1idol" target="_blank" rel="noopener noreferrer">@worldno1idol</a><br>
+              정진영 <a href="https://instagram.com/yddeenn" target="_blank" rel="noopener noreferrer">@yddeenn</a>
+            </p>
+
+            <p class="bold" style="color: var(--color-high);">✪ Visual Design</p>
+            <p style="margin-bottom: 1.5rem;">
+              고다선 <a href="https://instagram.com/ko_dasun" target="_blank" rel="noopener noreferrer">@ko_dasun</a>
+            </p>
+          </div>
+        `
+      };
+    }
     if (sem.id === 'dance-marathon') {
       return {
         ...sem,

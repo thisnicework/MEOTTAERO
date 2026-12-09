@@ -1,10 +1,16 @@
 [
   {
+    "id": "sunset-camp",
+    "title": "Sunset Camp",
+    "term": "Dec. 2026",
+    "isEmpty": false,
+    "isUpcoming": true
+  },
+  {
     "id": "dance-marathon",
     "title": "DANCE MARATHON",
     "term": "Sep. 2026",
-    "isEmpty": false,
-    "isUpcoming": true
+    "isEmpty": false
   },
   {
     "id": "the-sia-vol-2",
