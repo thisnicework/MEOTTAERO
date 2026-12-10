@@ -738,8 +738,8 @@ const noStore = (res) => res.setHeader('Cache-Control', 'no-store');
 
 // Pages
 app.get('/phone', (req, res) => res.render('phone'));
-app.get('/control', requireAdminAuth, (req, res) => res.render('control'));
-app.get('/speaker', requireAdminAuth, (req, res) => res.render('speaker'));
+app.get('/control', (req, res) => res.render('control'));
+app.get('/speaker', (req, res) => res.render('speaker'));
 
 // State (polled by /phone and /control)
 app.get('/api/call/state', async (req, res) => {
@@ -748,7 +748,7 @@ app.get('/api/call/state', async (req, res) => {
 });
 
 // Admin: dial
-app.post('/api/call/dial', requireAdminApi, async (req, res) => {
+app.post('/api/call/dial', async (req, res) => {
   const name = String(req.body.name || '').trim().slice(0, 40);
   const minutes = Number(req.body.minutes);
   if (!name) return res.status(400).json({ error: '이름을 입력하세요.' });
@@ -767,10 +767,9 @@ app.post('/api/call/answer', async (req, res) => {
 app.post('/api/call/end', async (req, res) => {
   const allowed = ['hangup', 'declined', 'admin'];
   let reason = allowed.includes(req.body.reason) ? req.body.reason : 'hangup';
-  if (reason === 'admin' && !isAdmin(req)) reason = 'hangup';
   res.json(await db.endCall(String(req.body.callId || ''), reason));
 });
-app.post('/api/call/reset', requireAdminApi, async (req, res) => res.json(await db.resetCall()));
+app.post('/api/call/reset', async (req, res) => res.json(await db.resetCall()));
 
 // Phone: upload recording (raw audio body)
 app.post('/api/call/record', express.raw({ type: () => true, limit: '50mb' }), async (req, res) => {
@@ -788,27 +787,27 @@ app.post('/api/call/record', express.raw({ type: () => true, limit: '50mb' }), a
 });
 
 // Speaker: heartbeat + play command (speaker polls, control commands)
-app.post('/api/speaker/heartbeat', requireAdminApi, async (req, res) => {
+app.post('/api/speaker/heartbeat', async (req, res) => {
   noStore(res);
   const s = await db.patchSpeakerState({ lastSeen: Date.now() });
   res.json({ playing: s.playing });
 });
-app.get('/api/speaker/state', requireAdminApi, async (req, res) => {
+app.get('/api/speaker/state', async (req, res) => {
   noStore(res);
   const s = await db.getSpeakerState();
   res.json({ playing: s.playing, connected: Date.now() - s.lastSeen < 8000 });
 });
-app.post('/api/speaker/command', requireAdminApi, async (req, res) => {
+app.post('/api/speaker/command', async (req, res) => {
   const s = await db.patchSpeakerState({ playing: !!req.body.playing });
   res.json({ playing: s.playing });
 });
 
 // Admin: list / delete recordings
-app.get('/api/call/recordings', requireAdminApi, async (req, res) => {
+app.get('/api/call/recordings', async (req, res) => {
   noStore(res);
   res.json(await db.listCallRecordings());
 });
-app.delete('/api/call/recordings/:fileName', requireAdminApi, async (req, res) => {
+app.delete('/api/call/recordings/:fileName', async (req, res) => {
   const r = await db.deleteCallRecording(req.params.fileName);
   res.status(r.success ? 200 : 400).json(r);
 });
