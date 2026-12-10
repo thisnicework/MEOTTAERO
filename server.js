@@ -792,22 +792,28 @@ app.post('/api/call/record', express.raw({ type: () => true, limit: '50mb' }), a
 });
 
 // Speaker: heartbeat + play command (speaker polls, control commands)
+const speakerPublic = (s) => ({ playing: !!s.playing, volume: s.volume ?? 2, mode: s.mode || 'ambient', now: s.now || '', cue: s.cue || '', cueId: s.cueId || 0, nextId: s.nextId || 0 });
 app.post('/api/speaker/heartbeat', async (req, res) => {
   noStore(res);
-  const s = await db.patchSpeakerState({ lastSeen: Date.now() });
-  res.json({ playing: s.playing, volume: s.volume ?? 2 });
+  const now = typeof req.body.now === 'string' ? req.body.now.slice(0, 60) : '';
+  res.json(speakerPublic(await db.patchSpeakerState({ lastSeen: Date.now(), now })));
 });
 app.get('/api/speaker/state', async (req, res) => {
   noStore(res);
   const s = await db.getSpeakerState();
-  res.json({ playing: s.playing, volume: s.volume ?? 2, connected: Date.now() - s.lastSeen < 8000 });
+  res.json({ ...speakerPublic(s), connected: Date.now() - s.lastSeen < 8000 });
 });
 app.post('/api/speaker/command', async (req, res) => {
+  const cur = await db.getSpeakerState();
   const patch = {};
   if (req.body.playing !== undefined) patch.playing = !!req.body.playing;
   if (req.body.volume !== undefined) patch.volume = Math.min(Math.max(Number(req.body.volume) || 0, 0), 5);
-  const s = await db.patchSpeakerState(patch);
-  res.json({ playing: s.playing, volume: s.volume ?? 2 });
+  if (req.body.mode === 'ambient' || req.body.mode === 'single') patch.mode = req.body.mode;
+  if (typeof req.body.cue === 'string' && /^\d{14}_[A-Za-z0-9_-]+\.(mp4|webm|m4a|ogg)$/.test(req.body.cue)) {
+    patch.cue = req.body.cue; patch.cueId = (cur.cueId || 0) + 1; patch.mode = 'single'; patch.playing = true;
+  }
+  if (req.body.next) patch.nextId = (cur.nextId || 0) + 1;
+  res.json(speakerPublic(await db.patchSpeakerState(patch)));
 });
 
 // Admin: list / delete recordings

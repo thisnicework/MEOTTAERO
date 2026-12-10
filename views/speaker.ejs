@@ -23,6 +23,7 @@ const setSt = (cls, text) => { st.className = cls; st.textContent = '● ' + tex
 
 let an = null, wave = null, volume = 2, ctx, master, reverbSend, buffers = new Map(), playing = false, unlocked = false;
 let voices = 0, recent = [], sched = null;
+let mode = 'ambient', ambBus, sglBus, meta = new Map(), cur = null, seqIdx = 0, nowName = '', gapTimer = null, cueSeen = 0, nextSeen = 0, firstBeat = true;
 
 // ---------- audio graph ----------
 function buildGraph() {
@@ -30,6 +31,8 @@ function buildGraph() {
   master = ctx.createGain(); master.gain.value = 0;
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 10; comp.attack.value = .01; comp.release.value = .25; // 볼륨을 키워도 찌그러지지 않게 리미터처럼 동작
+  ambBus = ctx.createGain(); sglBus = ctx.createGain(); sglBus.gain.value = 0;
+  ambBus.connect(master); sglBus.connect(master);
   master.connect(comp); comp.connect(ctx.destination);
   an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0; comp.connect(an); wave = new Uint8Array(an.fftSize);
   // 합성 리버브 (감쇠 노이즈 임펄스)
@@ -38,7 +41,7 @@ function buildGraph() {
   const conv = ctx.createConvolver(); conv.buffer = ir;
   reverbSend = ctx.createGain(); reverbSend.gain.value = .9;
   const wet = ctx.createGain(); wet.gain.value = .55;
-  reverbSend.connect(conv); conv.connect(wet); wet.connect(master);
+  reverbSend.connect(conv); conv.connect(wet); wet.connect(ambBus);
 }
 
 async function syncBuffers() {
@@ -46,7 +49,8 @@ async function syncBuffers() {
   if (!r.ok) return;
   const list = await r.json();
   const keep = new Set(list.map(i => i.fileName));
-  for (const k of [...buffers.keys()]) if (!keep.has(k)) buffers.delete(k);
+  for (const k of [...buffers.keys()]) if (!keep.has(k)) { buffers.delete(k); meta.delete(k); }
+  for (const i of list) meta.set(i.fileName, { name: i.name, stamp: i.stamp });
   for (const i of list) {
     if (buffers.has(i.fileName)) continue;
     buffers.set(i.fileName, null); // 중복 로딩 방지
@@ -86,23 +90,65 @@ function spawnVoice() {
   const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(rnd(-.9, .9), now); pan.pan.linearRampToValueAtTime(rnd(-.9, .9), now + wall);
   const send = ctx.createGain(); send.gain.value = rnd(.3, .9);
 
-  src.connect(lp); lp.connect(g); g.connect(pan); pan.connect(master); pan.connect(send); send.connect(reverbSend);
+  src.connect(lp); lp.connect(g); g.connect(pan); pan.connect(ambBus); pan.connect(send); send.connect(reverbSend);
   src.start(now, off, segDur);
   voices++; src.onended = () => { voices--; [src, lp, g, pan, send].forEach(n => n.disconnect()); };
 }
 function scheduler() {
-  if (!playing) return;
+  if (!playing || mode !== 'ambient') return;
   const target = Math.min(5, 2 + Math.floor(buffers.size / 2));
   if (voices < target && Math.random() < .55) spawnVoice();
 }
+function ramp(param, v, sec) { const t = ctx.currentTime; param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + sec); }
 function setPlaying(p) {
   if (p === playing || !ctx) return;
   playing = p;
-  const t = ctx.currentTime;
-  master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t);
-  master.gain.linearRampToValueAtTime(p ? volume : 0, t + (p ? 4 : 2.5));
-  if (p) { if (!sched) sched = setInterval(scheduler, 700); for (let i = 0; i < 2; i++) spawnVoice(); }
+  ramp(master.gain, p ? volume : 0, p ? 4 : 2.5);
+  applyMode();
+}
+
+// ---------- 한 명씩 재생 (single) ----------
+const normCache = new WeakMap();
+function normGain(buf) {            // 작게 녹음된 목소리는 키우고, 큰 건 그대로 (최대 6배)
+  if (normCache.has(buf)) return normCache.get(buf);
+  let pk = 0;
+  for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i += 16) { const a = Math.abs(d[i]); if (a > pk) pk = a; } }
+  const v = pk > 0.01 ? Math.min(6, 0.8 / pk) : 1; normCache.set(buf, v); return v;
+}
+const order = () => [...buffers.entries()].filter(([, b]) => b).map(([k]) => k)
+  .sort((a, b) => ((meta.get(a) || {}).stamp || a).localeCompare((meta.get(b) || {}).stamp || b));
+function stopCur(fade) {
+  if (!cur) return; const c = cur; cur = null; nowName = '';
+  const t = ctx.currentTime; c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(c.g.gain.value, t); c.g.gain.linearRampToValueAtTime(0, t + fade);
+  try { c.src.stop(t + fade + .05); } catch (e) {}
+}
+function playSingle(file) {
+  const buf = buffers.get(file); if (!buf) return false;
+  stopCur(.3); clearTimeout(gapTimer);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const g = ctx.createGain(); const t = ctx.currentTime + .05;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(normGain(buf), t + .2);
+  src.connect(g); g.connect(sglBus);
+  cur = { src, g, file }; nowName = (meta.get(file) || {}).name || '';
+  src.onended = () => { src.disconnect(); g.disconnect(); if (cur && cur.src === src) { cur = null; nowName = ''; scheduleNext(); } };
+  src.start(t); return true;
+}
+function scheduleNext(delay) { clearTimeout(gapTimer); if (mode !== 'single' || !playing) return; gapTimer = setTimeout(playNext, delay == null ? rnd(2000, 3500) : delay); }
+function playNext() {
+  if (mode !== 'single' || !playing || cur) return;
+  const o = order(); if (!o.length) { scheduleNext(3000); return; }
+  seqIdx = seqIdx % o.length; const f = o[seqIdx]; seqIdx = (seqIdx + 1) % o.length; playSingle(f);
+}
+
+function applyMode() {
+  if (!ctx) return;
+  const amb = mode === 'ambient';
+  ramp(ambBus.gain, amb && playing ? 1 : 0, 1.5);
+  ramp(sglBus.gain, !amb && playing ? 1 : 0, .6);
+  if (amb && playing) { stopCur(1); clearTimeout(gapTimer); if (!sched) sched = setInterval(scheduler, 700); if (voices === 0) for (let i = 0; i < 2; i++) spawnVoice(); }
   else { clearInterval(sched); sched = null; }
+  if (!amb && playing && !cur) scheduleNext(400);
+  if (!playing) { stopCur(1.5); clearTimeout(gapTimer); }
 }
 
 // ---------- 실시간 파형 ----------
@@ -132,7 +178,7 @@ draw();
 let okAt = 0;
 async function beat() {
   try {
-    const r = await fetch('/api/speaker/heartbeat', { method: 'POST', cache: 'no-store' });
+    const r = await fetch('/api/speaker/heartbeat', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ now: playing ? (mode === 'single' ? nowName : '앰비언트') : '' }) });
     
     if (!r.ok) throw 0;
     const s = await r.json(); okAt = Date.now();
@@ -140,7 +186,14 @@ async function beat() {
       volume = s.volume;
       if (playing && ctx) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(volume, t + .5); }
     }
+    if (s.mode && s.mode !== mode) { mode = s.mode; applyMode(); }
     setPlaying(!!s.playing);
+    if (firstBeat) { firstBeat = false; cueSeen = s.cueId || 0; nextSeen = s.nextId || 0; }
+    if (s.cueId && s.cueId !== cueSeen) {
+      cueSeen = s.cueId;
+      if (mode === 'single' && playing && s.cue) { const o = order(), i = o.indexOf(s.cue); if (i >= 0) { seqIdx = (i + 1) % o.length; playSingle(s.cue); } }
+    }
+    if (s.nextId && s.nextId !== nextSeen) { nextSeen = s.nextId; if (mode === 'single' && playing) { stopCur(.4); playNext(); } }
   } catch (e) {}
   if (!unlocked) return;
   setSt(Date.now() - okAt < 6000 ? 'ok' : 'bad', Date.now() - okAt < 6000 ? 'connected' : 'disconnected');
