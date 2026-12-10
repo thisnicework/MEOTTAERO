@@ -769,6 +769,11 @@ app.post('/api/call/end', async (req, res) => {
   let reason = allowed.includes(req.body.reason) ? req.body.reason : 'hangup';
   res.json(await db.endCall(String(req.body.callId || ''), reason));
 });
+app.post('/api/call/report', async (req, res) => {
+  const { ok, error, size, mime, retry } = req.body || {};
+  const info = { ok: !!ok, error: String(error || '').slice(0, 200), size: Number(size) || 0, mime: String(mime || '').slice(0, 40), retry: Number(retry) || 0 };
+  res.json(await db.reportUpload(String(req.body.callId || ''), info));
+});
 app.post('/api/call/reset', async (req, res) => res.json(await db.resetCall()));
 
 // Phone: upload recording (raw audio body)

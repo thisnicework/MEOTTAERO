@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>speaker</title>
 <style>
@@ -10,6 +10,7 @@
   #st { position:fixed; left:18px; bottom:14px; font:12px/1 ui-monospace,Menlo,monospace; letter-spacing:.08em; color:#555; }
   #st.ok { color:#3ddc84; } #st.bad { color:#ff453a; } #st.wait { color:#ff9f0a; }
 </style>
+<%- include('partials/lock') %>
 </head>
 <body>
 <div id="st" class="wait">● tap to connect</div>

@@ -1116,6 +1116,12 @@ export async function endCall(callId, reason) {
   return writeCallState({ ...s, status: 'ended', endedAt: Date.now(), endReason: reason });
 }
 
+export async function reportUpload(callId, info) {
+  const s = await readRawCallState();
+  if (s.callId !== callId) return s;
+  return writeCallState({ ...s, lastUpload: { ...info, at: Date.now() } });
+}
+
 export async function resetCall() {
   return writeCallState(callDefault());
 }
