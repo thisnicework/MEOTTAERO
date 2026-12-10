@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="전화">
+<meta name="robots" content="noindex">
+<title>전화</title>
+<style>
+  :root { --green:#30d158; --red:#ff453a; --bg:#000; --fg:#fff; --dim:rgba(235,235,245,.6); --key:rgba(255,255,255,.14); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  .screen { position:fixed; inset:0; display:none; flex-direction:column; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .screen.on { display:flex; }
+
+  /* start gate */
+  #start { align-items:center; justify-content:center; gap:18px; background:#000; text-align:center; }
+  #start button { background:var(--green); color:#000; border:0; border-radius:999px; padding:18px 44px; font-size:20px; font-weight:600; }
+  #start p { color:var(--dim); font-size:14px; margin:0; line-height:1.5; }
+
+  /* keypad (idle) */
+  #keypad .num { height:84px; display:flex; align-items:flex-end; justify-content:center; font-size:38px; font-weight:300; letter-spacing:.5px; padding-bottom:6px; min-height:84px; }
+  #keypad .add { height:26px; text-align:center; color:#0a84ff; font-size:16px; visibility:hidden; }
+  #keypad .add.on { visibility:visible; }
+  .pad { flex:1; display:grid; grid-template-columns:repeat(3,78px); grid-auto-rows:78px; gap:16px 24px; justify-content:center; align-content:center; }
+  .k { border-radius:50%; background:var(--key); display:flex; flex-direction:column; align-items:center; justify-content:center; border:0; color:#fff; font-family:inherit; }
+  .k:active { background:rgba(255,255,255,.4); }
+  .k b { font-size:34px; font-weight:400; line-height:1; }
+  .k i { font-style:normal; font-size:10px; letter-spacing:2px; font-weight:600; margin-top:3px; min-height:12px; }
+  .callrow { display:flex; justify-content:center; align-items:center; padding:10px 0 14px; position:relative; }
+  .callbtn { width:78px; height:78px; border-radius:50%; background:var(--green); border:0; display:flex; align-items:center; justify-content:center; }
+  .del { position:absolute; right:calc(50% - 150px); font-size:26px; background:none; border:0; color:var(--dim); }
+  svg.ph { width:34px; height:34px; fill:#fff; }
+  .tabbar { display:flex; border-top:.5px solid rgba(255,255,255,.18); background:rgba(30,30,30,.9); padding:8px 0 4px; }
+  .tabbar div { flex:1; text-align:center; font-size:10px; color:#8e8e93; }
+  .tabbar div.on { color:#0a84ff; }
+  .tabbar span { display:block; font-size:22px; margin-bottom:2px; }
+
+  /* incoming + active (iOS call screen) */
+  .callbg { background:#242424; }
+  .who { text-align:center; padding-top:calc(78px + env(safe-area-inset-top)); }
+  .who .lbl { color:rgba(235,235,245,.5); font-size:22px; font-weight:500; margin:0 0 4px; }
+  .who h1 { font-size:36px; font-weight:700; margin:0 24px; letter-spacing:-.2px; word-break:keep-all; }
+  .who .timer { margin:6px 0 0; color:rgba(235,235,245,.6); font-size:22px; font-weight:400; font-variant-numeric:tabular-nums; }
+  .spacer { flex:1; }
+
+  .sub2 { display:flex; justify-content:space-between; padding:0 38px; margin-bottom:62px; }
+  .sub2 div { display:flex; flex-direction:column; align-items:center; gap:8px; font-size:16px; color:#fff; }
+  .sub2 span { width:50px; height:50px; border-radius:50%; background:rgba(120,120,128,.36); display:flex; align-items:center; justify-content:center; }
+  .sub2 svg { width:24px; height:24px; fill:#fff; }
+
+  .answer { display:flex; justify-content:space-between; padding:0 40px calc(44px + env(safe-area-inset-bottom)); }
+  .answer > div { display:flex; flex-direction:column; align-items:center; gap:10px; font-size:17px; color:#fff; }
+  .circ { width:92px; height:92px; border-radius:50%; border:0; display:flex; align-items:center; justify-content:center; padding:0; position:relative; }
+  .circ.g { background:radial-gradient(circle at 50% 30%,#4a9a52,#3a8441 70%); box-shadow:inset 0 0 0 1.5px rgba(150,255,160,.55), inset 0 -6px 14px rgba(0,0,0,.18); }
+  .circ.r { background:radial-gradient(circle at 50% 30%,#b8302a,#a3251f 70%); box-shadow:inset 0 0 0 1.5px rgba(255,140,130,.55), inset 0 -6px 14px rgba(0,0,0,.2); }
+  .circ:active { filter:brightness(.8); }
+  .circ svg { width:44px; height:44px; fill:#fff; }
+  .circ.r svg { transform:rotate(135deg); }
+
+  #active .grid { display:grid; grid-template-columns:repeat(3,84px); gap:26px 32px; justify-content:center; padding:0 0 30px; }
+  #active .opt { display:flex; flex-direction:column; align-items:center; gap:8px; font-size:14px; color:#fff; }
+  #active .opt button { width:84px; height:84px; border-radius:50%; border:0; background:rgba(120,120,128,.36); display:flex; align-items:center; justify-content:center; padding:0; }
+  #active .opt button svg { width:34px; height:34px; fill:#fff; }
+  #active .opt button.sel { background:#fff; } #active .opt button.sel svg { fill:#000; }
+  #active .opt.dis { opacity:.45; }
+  #active .end { display:flex; justify-content:center; padding:0 0 calc(40px + env(safe-area-inset-bottom)); }
+  #endedmsg { position:fixed; left:0; right:0; top:46%; text-align:center; font-size:22px; display:none; }
+</style>
+</head>
+<body>
+
+<!-- 0. gate: 오디오·마이크 권한 확보용 첫 탭 -->
+<div id="start" class="screen on">
+  <p>부스 전화기<br>화면을 켜둔 채 아래 버튼을 한 번 눌러주세요<br>(마이크 허용 필요)</p>
+  <button id="startBtn">시작</button>
+  <p id="startErr" style="color:#ff9f0a"></p>
+</div>
+
+<!-- 1. idle: 전화 중이 아닐 때는 검은 화면 -->
+<div id="keypad" class="screen" style="background:#000"></div>
+
+<!-- 2. incoming (iOS 잠금/일반 수신 화면) -->
+<div id="incoming" class="screen callbg">
+  <div class="who">
+    <p class="lbl">휴대전화</p>
+    <h1 id="inName"></h1>
+  </div>
+  <div class="spacer"></div>
+  <div class="sub2">
+    <div><span><svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6-.2 1.3-.8 2.5-1.6 3.4-.2.3 0 .7.4.6 1.9-.3 3.5-1 4.7-1.9.9.2 2 .4 3.1.4 5.5 0 10-3.6 10-8s-4.5-8.5-10-8.5z"/></svg></span>메시지 보내기</div>
+    <div><span><svg viewBox="0 0 24 24"><path d="M6.5 7a5 5 0 0 0 0 10h11a5 5 0 0 0 0-10 5 5 0 0 0-4.6 3h-2.8A5 5 0 0 0 6.5 7zm0 2.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6zm11 0a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6z"/></svg></span>음성 메시지</div>
+  </div>
+  <div class="answer">
+    <div><button class="circ r" id="declineBtn" aria-label="거절"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button>거절</div>
+    <div><button class="circ g" id="acceptBtn" aria-label="응답"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button>응답</div>
+  </div>
+</div>
+
+<!-- 3. active -->
+<div id="active" class="screen callbg">
+  <div class="who">
+    <h1 id="acName"></h1>
+    <p class="timer" id="acTimer">00:00</p>
+  </div>
+  <div class="spacer"></div>
+  <div class="grid">
+    <div class="opt"><button id="muteBtn" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 0 0-7 0v5a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 0 0-2 0 4 4 0 0 1-8 0 1 1 0 0 0-2 0 6 6 0 0 0 5 5.9V19H9.5a1 1 0 0 0 0 2h5a1 1 0 0 0 0-2H13v-2.1A6 6 0 0 0 18 11z"/></svg></button>소리 끄기</div>
+    <div class="opt dis"><button><svg viewBox="0 0 24 24"><g><circle cx="5" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="19" cy="4" r="2"/><circle cx="5" cy="10" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><circle cx="5" cy="16" r="2"/><circle cx="12" cy="16" r="2"/><circle cx="19" cy="16" r="2"/><circle cx="12" cy="22" r="2"/></g></svg></button>키패드</div>
+    <div class="opt dis"><button><svg viewBox="0 0 24 24"><path d="M3 9.5v5h3.5l5 4.2V5.3l-5 4.2H3zm13.2 2.5a4 4 0 0 0-2-3.4v6.8a4 4 0 0 0 2-3.4zm-2-7.3v1.9a7 7 0 0 1 0 10.8v1.9a9 9 0 0 0 0-14.6z"/></svg></button>오디오</div>
+    <div class="opt dis"><button><svg viewBox="0 0 24 24"><path d="M10 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM3 19c0-3 3-5 7-5s7 2 7 5v1H3v-1zm15-8V8h-2V6h2V3h2v3h2v2h-2v3h-2z"/></svg></button>통화 추가</div>
+    <div class="opt dis"><button><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h8A2.5 2.5 0 0 1 16 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 3 16.5v-9zm14 3.2 4.4-3c.4-.3 1 0 1 .5v7.6c0 .5-.6.8-1 .5l-4.4-3v-2.6z"/></svg></button>FaceTime</div>
+    <div class="opt dis"><button><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm0 12a7 7 0 0 1-5.4-2.6c.9-1.6 3-2.4 5.4-2.4s4.5.8 5.4 2.4A7 7 0 0 1 12 18.5z"/></svg></button>연락처</div>
+  </div>
+  <div class="end"><button class="circ r" id="hangBtn" aria-label="종료"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button></div>
+</div>
+<div id="endedmsg">통화 종료됨</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const screens = ['start', 'keypad', 'incoming', 'active'];
+  const show = (id) => screens.forEach(s => $(s).classList.toggle('on', s === id));
+
+  let ctx = null, stream = null, wakeLock = null;
+  let phase = 'start';           // start | idle | incoming | active
+  let call = null;               // 현재 처리 중인 통화 {callId,name,duration,answeredAt}
+  let handled = new Set();       // 이미 처리 끝난 callId
+  let skew = 0;                  // serverNow - Date.now()
+  let recorder = null, chunks = [], recMime = '';
+
+  // ---------- audio ----------
+  function tick(freq) {
+    if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq; o.type = 'sine';
+    g.gain.setValueAtTime(.08, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .12);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .13);
+  }
+  let ringTimer = null;
+  function bell(freq, t, dur) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  function ringOnce() {
+    const t = ctx.currentTime + .02;
+    [880, 1175, 1319, 1175, 880, 1175, 1319, 1760].forEach((f, i) => bell(f, t + i * .13, .5));
+  }
+  function startRing() { stopRing(); if (!ctx) return; ringOnce(); ringTimer = setInterval(ringOnce, 2600); }
+  function stopRing() { if (ringTimer) clearInterval(ringTimer); ringTimer = null; }
+
+  // ---------- recording ----------
+  function startRecording() {
+    if (!stream) return;
+    try {
+      const cands = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+      recMime = cands.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+      recorder = new MediaRecorder(stream, recMime ? { mimeType: recMime } : undefined);
+      chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      recorder.start(1000);
+    } catch (err) { console.warn('record start failed', err); recorder = null; }
+  }
+  function stopAndUpload(name) {
+    const r = recorder; recorder = null;
+    if (!r || r.state === 'inactive') return;
+    r.onstop = async () => {
+      const blob = new Blob(chunks, { type: r.mimeType || recMime || 'audio/webm' });
+      chunks = [];
+      if (blob.size < 500) return;
+      for (let i = 0; i < 3; i++) {
+        try {
+          const res = await fetch('/api/call/record', { method: 'POST', body: blob,
+            headers: { 'Content-Type': blob.type, 'x-call-name': encodeURIComponent(name) } });
+          if (res.ok) return;
+        } catch (e) {}
+        await new Promise(r => setTimeout(r, 1500));
+      }
+    };
+    r.stop();
+  }
+
+  // ---------- flow ----------
+  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).then(r => r.json()).catch(() => null);
+  const mmss = (s) => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const serverNow = () => Date.now() + skew;
+
+  function goIdle(flash) {
+    phase = 'idle'; call = null; stopRing();
+    if (flash) {
+      show('active'); $('endedmsg').style.display = 'block';
+      setTimeout(() => { $('endedmsg').style.display = 'none'; if (phase === 'idle') show('keypad'); }, 1400);
+    } else { show('keypad'); }
+  }
+
+  function goIncoming(s) {
+    phase = 'incoming'; call = s;
+    $('inName').textContent = s.name;
+    show('incoming'); startRing();
+    if (navigator.vibrate) navigator.vibrate([500, 300, 500, 300, 500]);
+  }
+
+  async function accept() {
+    if (phase !== 'incoming') return;
+    stopRing();
+    const s = await post('/api/call/answer', { callId: call.callId });
+    if (!s || s.error) { goIdle(false); return; }
+    call = s; phase = 'active';
+    $('acName').textContent = s.name;
+    show('active'); startRecording();
+  }
+  async function decline() { if (phase !== 'incoming') return; const id = call.callId; handled.add(id); goIdle(false); await post('/api/call/end', { callId: id, reason: 'declined' }); }
+  async function hangup() { if (phase !== 'active') return; await finish(true); }
+
+  async function finish(notify) {
+    const c = call; if (!c) return;
+    handled.add(c.callId);
+    if (notify) post('/api/call/end', { callId: c.callId, reason: 'hangup' });
+    stopAndUpload(c.name);
+    goIdle(true);
+  }
+
+  $('acceptBtn').onclick = accept;
+  $('declineBtn').onclick = decline;
+  $('hangBtn').onclick = hangup;
+  $('muteBtn').onclick = (e) => e.currentTarget.classList.toggle('sel');   // 연출용(녹음은 계속됨)
+
+  async function poll() {
+    try {
+      const r = await fetch('/api/call/state', { cache: 'no-store' });
+      const s = await r.json();
+      skew = s.serverNow - Date.now();
+      if (phase === 'idle' && s.status === 'ringing' && !handled.has(s.callId)) goIncoming(s);
+      else if (phase === 'incoming' && (s.callId !== call.callId || s.status !== 'ringing')) {
+        handled.add(call.callId); goIdle(false);
+        if (s.status === 'ringing' && !handled.has(s.callId)) goIncoming(s);
+      }
+      else if (phase === 'active' && (s.callId !== call.callId || s.status !== 'active')) await finish(false);
+    } catch (e) {}
+  }
+
+  setInterval(() => {
+    if (phase === 'active' && call) {
+      const el = (serverNow() - call.answeredAt) / 1000;
+      $('acTimer').textContent = mmss(el);
+      if (el >= call.duration) hangup();
+    }
+  }, 250);
+
+  // ---------- gate ----------
+  $('startBtn').onclick = async () => {
+    $('startErr').textContent = '';
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); } catch (e) {}
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); }
+    catch (e) { $('startErr').textContent = '마이크 권한이 필요합니다. 설정에서 허용 후 다시 눌러주세요.'; return; }
+    try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+    phase = 'idle'; show('keypad');
+    setInterval(poll, 800); poll();
+    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  };
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'visible') {
+      try { if (ctx && ctx.state !== 'running') await ctx.resume(); if (navigator.wakeLock && phase !== 'start') wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+  });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+})();
+</script>
+</body>
+</html>

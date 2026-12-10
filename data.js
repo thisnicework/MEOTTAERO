@@ -1042,3 +1042,155 @@ export async function getLiveStreamFrame() {
 }
 
 
+
+// ===================== Call Booth (phone / control / speaker) =====================
+const CALL_DIR = 'calls';
+const CALL_LOCAL_DIR = path.resolve(__dirname, 'public', 'recordings', CALL_DIR);
+const RING_TIMEOUT_MS = 60 * 1000;
+
+const callDefault = () => ({
+  status: 'idle', // idle | ringing | active | ended
+  callId: '',
+  name: '',
+  duration: 180, // seconds
+  dialedAt: 0,
+  answeredAt: 0,
+  endedAt: 0,
+  endReason: '' // hangup | declined | missed | timeout | admin
+});
+let memCall = callDefault();
+
+async function readRawCallState() {
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.from('booth_call').select('state').eq('id', 1).maybeSingle();
+      if (!error && data && data.state) return { ...callDefault(), ...data.state };
+    } catch (e) { /* fall through to memory */ }
+  }
+  return { ...memCall };
+}
+
+async function writeCallState(state) {
+  memCall = { ...state };
+  if (supabase) {
+    try {
+      await supabase.from('booth_call').upsert({ id: 1, state, updated_at: new Date().toISOString() });
+    } catch (e) { console.warn('booth_call write failed, using memory only:', e.message); }
+  }
+  return state;
+}
+
+export async function getCallState() {
+  const s = await readRawCallState();
+  const now = Date.now();
+  if (s.status === 'ringing' && now - s.dialedAt > RING_TIMEOUT_MS) {
+    return writeCallState({ ...s, status: 'ended', endedAt: now, endReason: 'missed' });
+  }
+  if (s.status === 'active' && now - s.answeredAt > s.duration * 1000 + 3000) {
+    return writeCallState({ ...s, status: 'ended', endedAt: now, endReason: 'timeout' });
+  }
+  return s;
+}
+
+export async function dialCall(name, duration) {
+  const s = {
+    ...callDefault(),
+    status: 'ringing',
+    callId: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name,
+    duration,
+    dialedAt: Date.now()
+  };
+  return writeCallState(s);
+}
+
+export async function answerCall(callId) {
+  const s = await getCallState();
+  if (s.status !== 'ringing' || s.callId !== callId) return null;
+  return writeCallState({ ...s, status: 'active', answeredAt: Date.now() });
+}
+
+export async function endCall(callId, reason) {
+  const s = await getCallState();
+  if (s.callId !== callId || (s.status !== 'ringing' && s.status !== 'active')) return s;
+  return writeCallState({ ...s, status: 'ended', endedAt: Date.now(), endReason: reason });
+}
+
+export async function resetCall() {
+  return writeCallState(callDefault());
+}
+
+const b64u = (str) => Buffer.from(str, 'utf8').toString('base64url');
+const unb64u = (str) => { try { return Buffer.from(str, 'base64url').toString('utf8'); } catch { return ''; } };
+
+export async function saveCallRecording(name, buffer, ext, contentType) {
+  const stamp = new Date(Date.now() + 9 * 3600000).toISOString().replace(/[-:T]/g, '').slice(0, 14);
+  const fileName = `${stamp}_${b64u(name || 'unknown')}.${ext}`;
+  if (supabase) {
+    const { error } = await supabase.storage.from('booth')
+      .upload(`${CALL_DIR}/${fileName}`, buffer, { contentType, upsert: true });
+    if (error) return { success: false, error: error.message };
+    return { success: true, fileName };
+  }
+  try {
+    fs.mkdirSync(CALL_LOCAL_DIR, { recursive: true });
+    fs.writeFileSync(path.join(CALL_LOCAL_DIR, fileName), buffer);
+    return { success: true, fileName };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
+
+export async function listCallRecordings() {
+  const toItem = (fname, size, createdAt, url) => {
+    const m = fname.match(/^(\d{14})_([A-Za-z0-9_-]+)\.(mp4|webm|m4a|ogg)$/);
+    if (!m) return null;
+    return { fileName: fname, name: unb64u(m[2]), stamp: m[1], size, createdAt, url };
+  };
+  let items = [];
+  if (supabase) {
+    const { data, error } = await supabase.storage.from('booth')
+      .list(CALL_DIR, { limit: 1000, sortBy: { column: 'name', order: 'desc' } });
+    if (!error && data) {
+      items = data.map(f => toItem(f.name, f.metadata?.size || 0, f.created_at || '',
+        supabase.storage.from('booth').getPublicUrl(`${CALL_DIR}/${f.name}`).data?.publicUrl || '')).filter(Boolean);
+    }
+  } else if (fs.existsSync(CALL_LOCAL_DIR)) {
+    items = fs.readdirSync(CALL_LOCAL_DIR).map(f => {
+      const st = fs.statSync(path.join(CALL_LOCAL_DIR, f));
+      return toItem(f, st.size, st.mtime.toISOString(), `/recordings/${CALL_DIR}/${f}`);
+    }).filter(Boolean);
+  }
+  return items.filter(i => i.size > 500).sort((a, b) => b.stamp.localeCompare(a.stamp));
+}
+
+export async function deleteCallRecording(fileName) {
+  if (!/^\d{14}_[A-Za-z0-9_-]+\.(mp4|webm|m4a|ogg)$/.test(fileName || '')) return { success: false, error: 'Invalid filename' };
+  if (supabase) {
+    const { error } = await supabase.storage.from('booth').remove([`${CALL_DIR}/${fileName}`]);
+    return error ? { success: false, error: error.message } : { success: true };
+  }
+  try { fs.unlinkSync(path.join(CALL_LOCAL_DIR, fileName)); return { success: true }; }
+  catch (e) { return { success: false, error: e.message }; }
+}
+
+// ----- Speaker (ambient playback) state: stored in booth_call row id=2 -----
+let memSpeaker = { playing: false, lastSeen: 0 };
+export async function getSpeakerState() {
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.from('booth_call').select('state').eq('id', 2).maybeSingle();
+      if (!error && data && data.state) return { playing: false, lastSeen: 0, ...data.state };
+    } catch (e) { /* memory fallback */ }
+  }
+  return { ...memSpeaker };
+}
+export async function patchSpeakerState(patch) {
+  const next = { ...(await getSpeakerState()), ...patch };
+  memSpeaker = next;
+  if (supabase) {
+    try { await supabase.from('booth_call').upsert({ id: 2, state: next, updated_at: new Date().toISOString() }); }
+    catch (e) { console.warn('speaker state write failed:', e.message); }
+  }
+  return next;
+}

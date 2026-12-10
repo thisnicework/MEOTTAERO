@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>speaker</title>
+<style>
+  html,body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; }
+  #st { position:fixed; left:18px; bottom:14px; font:12px/1 ui-monospace,Menlo,monospace; letter-spacing:.08em; color:#555; }
+  #st.ok { color:#3ddc84; } #st.bad { color:#ff453a; } #st.wait { color:#ff9f0a; }
+</style>
+</head>
+<body>
+<div id="st" class="wait">● tap to connect</div>
+
+<script>
+const st = document.getElementById('st');
+const setSt = (cls, text) => { st.className = cls; st.textContent = '● ' + text; };
+
+let ctx, master, reverbSend, buffers = new Map(), playing = false, unlocked = false;
+let voices = 0, recent = [], sched = null;
+
+// ---------- audio graph ----------
+function buildGraph() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain(); master.gain.value = 0;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -20; comp.ratio.value = 4; comp.attack.value = .05; comp.release.value = .4;
+  master.connect(comp); comp.connect(ctx.destination);
+  // 합성 리버브 (감쇠 노이즈 임펄스)
+  const len = ctx.sampleRate * 4.5, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  const conv = ctx.createConvolver(); conv.buffer = ir;
+  reverbSend = ctx.createGain(); reverbSend.gain.value = .9;
+  const wet = ctx.createGain(); wet.gain.value = .55;
+  reverbSend.connect(conv); conv.connect(wet); wet.connect(master);
+}
+
+async function syncBuffers() {
+  const r = await fetch('/api/call/recordings', { cache: 'no-store' });
+  if (!r.ok) return;
+  const list = await r.json();
+  const keep = new Set(list.map(i => i.fileName));
+  for (const k of [...buffers.keys()]) if (!keep.has(k)) buffers.delete(k);
+  for (const i of list) {
+    if (buffers.has(i.fileName)) continue;
+    buffers.set(i.fileName, null); // 중복 로딩 방지
+    try {
+      const ab = await (await fetch(i.url)).arrayBuffer();
+      buffers.set(i.fileName, await ctx.decodeAudioData(ab));
+    } catch (e) { buffers.delete(i.fileName); }
+  }
+}
+
+// ---------- ambient mixer ----------
+const rnd = (a, b) => a + Math.random() * (b - a);
+function pickBuffer() {
+  const ready = [...buffers.entries()].filter(([, b]) => b);
+  if (!ready.length) return null;
+  let pool = ready.filter(([k]) => !recent.includes(k));
+  if (!pool.length) pool = ready;
+  const [k, b] = pool[Math.floor(Math.random() * pool.length)];
+  recent.push(k); if (recent.length > Math.min(3, ready.length - 1)) recent.shift();
+  return b;
+}
+function spawnVoice() {
+  const buf = pickBuffer(); if (!buf) return;
+  const now = ctx.currentTime + .05;
+  const rate = Math.random() < .12 ? rnd(.5, .65) : rnd(.82, 1.08);       // 가끔 한 옥타브 가까이 내려 깔림
+  const segDur = Math.min(buf.duration, rnd(4, 14));
+  const off = rnd(0, Math.max(0, buf.duration - segDur));
+  const wall = segDur / rate;                                             // 실제 재생 시간
+  const fin = Math.min(rnd(1.5, 3.5), wall / 2.2), fout = Math.min(rnd(2, 4.5), wall / 2.2);
+
+  const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(rnd(900, 2500), now); lp.frequency.linearRampToValueAtTime(rnd(2500, 7000), now + wall);
+  const g = ctx.createGain(); const peak = rnd(.35, .8);
+  g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(peak, now + fin);
+  g.gain.setValueAtTime(peak, now + wall - fout); g.gain.linearRampToValueAtTime(0, now + wall);
+  const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(rnd(-.9, .9), now); pan.pan.linearRampToValueAtTime(rnd(-.9, .9), now + wall);
+  const send = ctx.createGain(); send.gain.value = rnd(.3, .9);
+
+  src.connect(lp); lp.connect(g); g.connect(pan); pan.connect(master); pan.connect(send); send.connect(reverbSend);
+  src.start(now, off, segDur);
+  voices++; src.onended = () => { voices--; [src, lp, g, pan, send].forEach(n => n.disconnect()); };
+}
+function scheduler() {
+  if (!playing) return;
+  const target = Math.min(5, 2 + Math.floor(buffers.size / 2));
+  if (voices < target && Math.random() < .55) spawnVoice();
+}
+function setPlaying(p) {
+  if (p === playing || !ctx) return;
+  playing = p;
+  const t = ctx.currentTime;
+  master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t);
+  master.gain.linearRampToValueAtTime(p ? .9 : 0, t + (p ? 4 : 2.5));
+  if (p) { if (!sched) sched = setInterval(scheduler, 700); for (let i = 0; i < 2; i++) spawnVoice(); }
+  else { clearInterval(sched); sched = null; }
+}
+
+// ---------- connection ----------
+let okAt = 0;
+async function beat() {
+  try {
+    const r = await fetch('/api/speaker/heartbeat', { method: 'POST', cache: 'no-store' });
+    if (r.status === 401) { location.href = '/login'; return; }
+    if (!r.ok) throw 0;
+    const s = await r.json(); okAt = Date.now();
+    setPlaying(!!s.playing);
+  } catch (e) {}
+  if (!unlocked) return;
+  setSt(Date.now() - okAt < 6000 ? 'ok' : 'bad', Date.now() - okAt < 6000 ? 'connected' : 'disconnected');
+}
+
+async function unlock() {
+  if (unlocked) return; unlocked = true;
+  buildGraph(); await ctx.resume();
+  setInterval(beat, 2000); beat();
+  syncBuffers(); setInterval(syncBuffers, 15000);
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+}
+addEventListener('pointerdown', unlock);
+addEventListener('keydown', unlock);
+document.addEventListener('visibilitychange', () => { if (ctx && ctx.state !== 'running') ctx.resume(); });
+</script>
+</body>
+</html>
