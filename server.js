@@ -805,7 +805,7 @@ app.get('/api/speaker/state', async (req, res) => {
 app.post('/api/speaker/command', async (req, res) => {
   const patch = {};
   if (req.body.playing !== undefined) patch.playing = !!req.body.playing;
-  if (req.body.volume !== undefined) patch.volume = Math.min(Math.max(Number(req.body.volume) || 0, 0), 10);
+  if (req.body.volume !== undefined) patch.volume = Math.min(Math.max(Number(req.body.volume) || 0, 0), 5);
   const s = await db.patchSpeakerState(patch);
   res.json({ playing: s.playing, volume: s.volume ?? 2 });
 });
