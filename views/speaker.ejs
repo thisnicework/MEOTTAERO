@@ -19,7 +19,7 @@
 const st = document.getElementById('st');
 const setSt = (cls, text) => { st.className = cls; st.textContent = '● ' + text; };
 
-let ctx, master, reverbSend, buffers = new Map(), playing = false, unlocked = false;
+let volume = 2, ctx, master, reverbSend, buffers = new Map(), playing = false, unlocked = false;
 let voices = 0, recent = [], sched = null;
 
 // ---------- audio graph ----------
@@ -27,7 +27,7 @@ function buildGraph() {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   master = ctx.createGain(); master.gain.value = 0;
   const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -20; comp.ratio.value = 4; comp.attack.value = .05; comp.release.value = .4;
+  comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 10; comp.attack.value = .01; comp.release.value = .25; // 볼륨을 키워도 찌그러지지 않게 리미터처럼 동작
   master.connect(comp); comp.connect(ctx.destination);
   // 합성 리버브 (감쇠 노이즈 임펄스)
   const len = ctx.sampleRate * 4.5, ir = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -97,7 +97,7 @@ function setPlaying(p) {
   playing = p;
   const t = ctx.currentTime;
   master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t);
-  master.gain.linearRampToValueAtTime(p ? .9 : 0, t + (p ? 4 : 2.5));
+  master.gain.linearRampToValueAtTime(p ? volume : 0, t + (p ? 4 : 2.5));
   if (p) { if (!sched) sched = setInterval(scheduler, 700); for (let i = 0; i < 2; i++) spawnVoice(); }
   else { clearInterval(sched); sched = null; }
 }
@@ -110,6 +110,10 @@ async function beat() {
     
     if (!r.ok) throw 0;
     const s = await r.json(); okAt = Date.now();
+    if (typeof s.volume === 'number' && s.volume !== volume) {
+      volume = s.volume;
+      if (playing && ctx) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(volume, t + .5); }
+    }
     setPlaying(!!s.playing);
   } catch (e) {}
   if (!unlocked) return;

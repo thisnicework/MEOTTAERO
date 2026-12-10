@@ -78,6 +78,11 @@
     <h2>스피커 · 앰비언트</h2>
     <div class="st"><span class="dot" id="spDot"></span><span id="spText">-</span></div>
     <div class="sub">녹음된 메시지들이 겹치고 흐르며 계속 섞여 재생됩니다. 스피커 기기에서 /speaker를 열고 화면을 한 번 탭해야 연결됩니다.</div>
+    <div class="row" style="align-items:center;margin-top:14px">
+      <span class="sub" style="margin:0;width:48px">볼륨</span>
+      <input type="range" id="vol" min="0" max="4" step="0.1" value="2" style="flex:1;padding:0;accent-color:#3b5bff">
+      <span id="volVal" class="sub" style="margin:0;width:44px;text-align:right">2.0×</span>
+    </div>
     <div class="actions">
       <button class="go" id="spStart">시작</button>
       <button class="end" id="spStop">정지</button>
@@ -171,10 +176,13 @@ loadRecs(); setInterval(loadRecs, 20000);
 let sp = { playing:false, connected:false };
 async function spRefresh() {
   try { sp = await (await fetch('/api/speaker/state', { cache:'no-store' })).json(); } catch {}
+  if (!volDrag && typeof sp.volume === 'number') { $('vol').value = sp.volume; $('volVal').textContent = sp.volume.toFixed(1) + '×'; }
   $('spDot').className = 'dot ' + (sp.connected ? (sp.playing ? 'active' : '') : '');
   $('spText').textContent = !sp.connected ? '스피커 연결 안 됨' : (sp.playing ? '재생 중 (연결됨)' : '연결됨 · 정지');
   $('spStart').disabled = !sp.connected || sp.playing; $('spStop').disabled = !sp.playing;
 }
+let volTimer = null, volDrag = false;
+$('vol').addEventListener('input', () => { volDrag = true; $('volVal').textContent = Number($('vol').value).toFixed(1) + '×'; clearTimeout(volTimer); volTimer = setTimeout(async () => { await post('/api/speaker/command', { volume: Number($('vol').value) }); volDrag = false; }, 250); });
 const spCmd = async (p) => { await post('/api/speaker/command', { playing:p }); spRefresh(); };
 $('spStart').onclick = () => spCmd(true); $('spStop').onclick = () => spCmd(false);
 setInterval(spRefresh, 2000); spRefresh();
