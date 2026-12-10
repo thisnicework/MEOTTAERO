@@ -73,6 +73,16 @@
   </section>
 
   <section class="card">
+    <h2>스피커 · 앰비언트</h2>
+    <div class="st"><span class="dot" id="spDot"></span><span id="spText">-</span></div>
+    <div class="sub">녹음된 메시지들이 겹치고 흐르며 계속 섞여 재생됩니다. 스피커 기기에서 /speaker를 열고 화면을 한 번 탭해야 연결됩니다.</div>
+    <div class="actions">
+      <button class="go" id="spStart">시작</button>
+      <button class="end" id="spStop">정지</button>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>녹음된 메시지 <span id="count"></span></h2>
     <div id="recs"><div class="sub">불러오는 중…</div></div>
   </section>
@@ -152,6 +162,19 @@ $('recs').onclick = async (e) => {
   await fetch('/api/call/recordings/' + encodeURIComponent(f), { method:'DELETE' }); loadRecs();
 };
 loadRecs(); setInterval(loadRecs, 20000);
+
+// speaker
+let sp = { playing:false, connected:false };
+async function spRefresh() {
+  try { sp = await (await fetch('/api/speaker/state', { cache:'no-store' })).json(); } catch {}
+  $('spDot').className = 'dot ' + (sp.connected ? (sp.playing ? 'active' : '') : '');
+  $('spText').textContent = !sp.connected ? '스피커 연결 안 됨' : (sp.playing ? '재생 중 (연결됨)' : '연결됨 · 정지');
+  $('spStart').disabled = !sp.connected || sp.playing; $('spStop').disabled = !sp.playing;
+}
+const spCmd = async (p) => { await post('/api/speaker/command', { playing:p }); spRefresh(); };
+$('spStart').onclick = () => spCmd(true); $('spStop').onclick = () => spCmd(false);
+setInterval(spRefresh, 2000); spRefresh();
+
 </script>
 </body>
 </html>

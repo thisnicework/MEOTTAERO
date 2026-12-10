@@ -4,154 +4,127 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>// MEOTTAERO — Speaker</title>
+<title>speaker</title>
 <style>
-  html,body { margin:0; height:100%; background:#000; color:#fff; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
-  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
-  #hud { position:fixed; left:0; right:0; bottom:0; padding:22px 26px; display:flex; align-items:flex-end; justify-content:space-between; gap:20px; transition:opacity .4s; }
-  body.idle #hud, body.idle #panel { opacity:0; cursor:none; }
-  #now { font-size:clamp(28px,6vw,72px); font-weight:300; letter-spacing:.02em; text-shadow:0 0 24px rgba(255,255,255,.35); }
-  #now small { display:block; font-size:14px; letter-spacing:.15em; color:#8b8b93; margin-bottom:6px; text-transform:uppercase; }
-  .btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
-  button { font-family:inherit; background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.18); border-radius:999px; padding:10px 18px; font-size:14px; cursor:pointer; backdrop-filter:blur(8px); }
-  button.on { background:#fff; color:#000; }
-  #panel { position:fixed; top:0; right:0; bottom:0; width:min(340px,86vw); background:rgba(10,10,12,.82); backdrop-filter:blur(14px); padding:20px 16px 90px; overflow:auto; transform:translateX(100%); transition:transform .3s, opacity .4s; }
-  #panel.open { transform:none; }
-  #panel h3 { margin:0 0 12px; font-size:12px; font-weight:500; color:#8b8b93; letter-spacing:.12em; text-transform:uppercase; }
-  .item { padding:10px 8px; border-radius:8px; cursor:pointer; display:flex; justify-content:space-between; gap:8px; font-size:15px; }
-  .item:hover { background:rgba(255,255,255,.08); } .item.cur { background:rgba(255,255,255,.16); }
-  .item small { color:#8b8b93; white-space:nowrap; }
-  #gate { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; z-index:5; }
-  #gate button { font-size:20px; padding:16px 40px; background:#fff; color:#000; }
+  html,body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; }
+  #st { position:fixed; left:18px; bottom:14px; font:12px/1 ui-monospace,Menlo,monospace; letter-spacing:.08em; color:#555; }
+  #st.ok { color:#3ddc84; } #st.bad { color:#ff453a; } #st.wait { color:#ff9f0a; }
 </style>
 </head>
 <body>
-<canvas id="cv"></canvas>
-<div id="hud">
-  <div id="now"><small id="nowSub">대기</small><span id="nowName">—</span></div>
-  <div class="btns">
-    <button id="prev">⏮</button><button id="play">▶ 재생</button><button id="next">⏭</button>
-    <button id="loop">연속 재생</button><button id="shuf">셔플</button>
-    <button id="list">목록</button><button id="fs">전체화면</button>
-  </div>
-</div>
-<aside id="panel"><h3>녹음 목록</h3><div id="items"></div></aside>
-<div id="gate"><button id="gateBtn">시작 (스피커 출력)</button></div>
-<audio id="au" crossorigin="anonymous" playsinline></audio>
+<div id="st" class="wait">● tap to connect</div>
 
 <script>
-const $ = (id) => document.getElementById(id);
-const au = $('au'), cv = $('cv'), g = cv.getContext('2d');
-let list = [], idx = -1, loopAll = true, shuffle = false, an = null, freq = null, wave = null;
-let ctx = null, level = 0, bass = 0, treble = 0, smooth = new Float32Array(64);
+const st = document.getElementById('st');
+const setSt = (cls, text) => { st.className = cls; st.textContent = '● ' + text; };
 
-function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
-addEventListener('resize', resize); resize();
+let ctx, master, reverbSend, buffers = new Map(), playing = false, unlocked = false;
+let voices = 0, recent = [], sched = null;
 
-async function load() {
-  const r = await fetch('/api/call/recordings', { cache:'no-store' });
-  if (r.status === 401) { location.href = '/login'; return; }
-  const fresh = await r.json();
-  const curFile = list[idx] && list[idx].fileName;
-  list = fresh.slice().reverse(); // 오래된 순
-  idx = curFile ? list.findIndex(i => i.fileName === curFile) : idx;
-  renderList();
-}
-function renderList() {
-  $('items').innerHTML = list.map((i, n) => `<div class="item ${n===idx?'cur':''}" data-n="${n}"><span>${i.name.replace(/</g,'&lt;')}</span><small>${i.stamp.slice(8,10)}:${i.stamp.slice(10,12)}</small></div>`).join('') || '<div class="item">녹음 없음</div>';
-}
-function playAt(n) {
-  if (!list.length) return;
-  idx = (n + list.length) % list.length;
-  au.src = list[idx].url; au.play().catch(() => {});
-  $('nowName').textContent = list[idx].name; $('nowSub').textContent = `${idx + 1} / ${list.length}`;
-  renderList();
-}
-function nextIdx() { return shuffle && list.length > 1 ? (idx + 1 + Math.floor(Math.random() * (list.length - 1))) : idx + 1; }
-
-au.addEventListener('ended', () => {
-  if (loopAll) playAt(nextIdx());
-  else { $('nowSub').textContent = '끝'; $('play').textContent = '▶ 재생'; }
-});
-au.addEventListener('play', () => $('play').textContent = '❚❚ 일시정지');
-au.addEventListener('pause', () => $('play').textContent = '▶ 재생');
-$('play').onclick = () => { if (!au.src) playAt(0); else au.paused ? au.play() : au.pause(); };
-$('prev').onclick = () => playAt(idx - 1);
-$('next').onclick = () => playAt(nextIdx());
-$('loop').onclick = (e) => { loopAll = !loopAll; e.target.classList.toggle('on', loopAll); };
-$('shuf').onclick = (e) => { shuffle = !shuffle; e.target.classList.toggle('on', shuffle); };
-$('list').onclick = () => $('panel').classList.toggle('open');
-$('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-$('items').onclick = (e) => { const it = e.target.closest('.item'); if (it && it.dataset.n) playAt(Number(it.dataset.n)); };
-$('loop').classList.add('on');
-
-$('gateBtn').onclick = async () => {
+// ---------- audio graph ----------
+function buildGraph() {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const src = ctx.createMediaElementSource(au);
-  an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .8;
-  src.connect(an); an.connect(ctx.destination);
-  freq = new Uint8Array(an.frequencyBinCount); wave = new Uint8Array(an.fftSize);
-  await ctx.resume(); $('gate').remove();
-  await load(); if (list.length) playAt(0);
-};
-setInterval(() => { if (ctx) load(); }, 15000); // 새 녹음 자동 반영
+  master = ctx.createGain(); master.gain.value = 0;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -20; comp.ratio.value = 4; comp.attack.value = .05; comp.release.value = .4;
+  master.connect(comp); comp.connect(ctx.destination);
+  // 합성 리버브 (감쇠 노이즈 임펄스)
+  const len = ctx.sampleRate * 4.5, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  const conv = ctx.createConvolver(); conv.buffer = ir;
+  reverbSend = ctx.createGain(); reverbSend.gain.value = .9;
+  const wet = ctx.createGain(); wet.gain.value = .55;
+  reverbSend.connect(conv); conv.connect(wet); wet.connect(master);
+}
 
-// ---------- 빛 시각화 ----------
-let t = 0;
-function frame() {
-  requestAnimationFrame(frame); t += .016;
-  const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, R = Math.min(W, H);
-  if (an) {
-    an.getByteFrequencyData(freq);
-    const avg = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += freq[i]; return s / (b - a) / 255; };
-    const lv = avg(2, 120), bs = avg(1, 10), tr = avg(40, 140);
-    level += (lv - level) * .25; bass += (bs - bass) * .3; treble += (tr - treble) * .3;
-    for (let i = 0; i < 64; i++) smooth[i] += ((freq[i * 3 + 2] / 255) - smooth[i]) * .35;
-  }
-  // 잔상
-  g.globalCompositeOperation = 'source-over';
-  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, W, H);
-  g.globalCompositeOperation = 'lighter';
-
-  // 중심 글로우
-  const hue = 215 + treble * 120 + Math.sin(t * .3) * 20;
-  const r0 = R * (.08 + level * .55 + bass * .12);
-  const grd = g.createRadialGradient(cx, cy, 0, cx, cy, r0 * 2.4);
-  grd.addColorStop(0, `hsla(${hue},95%,${60 + level * 30}%,${.35 + level * .6})`);
-  grd.addColorStop(.45, `hsla(${hue + 30},90%,55%,${.18 + level * .3})`);
-  grd.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = grd; g.beginPath(); g.arc(cx, cy, r0 * 2.4, 0, Math.PI * 2); g.fill();
-
-  // 주파수 광선
-  g.lineCap = 'round';
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2 + t * .15;
-    const v = smooth[i];
-    const r1 = r0 * 1.15, r2 = r1 + R * (.02 + v * .38);
-    g.strokeStyle = `hsla(${hue + i * 2.2},95%,${55 + v * 35}%,${.15 + v * .85})`;
-    g.lineWidth = (2 + v * 7) * devicePixelRatio;
-    g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
-  }
-
-  // 파형 링
-  if (an) {
-    an.getByteTimeDomainData(wave);
-    g.strokeStyle = `hsla(${hue + 60},100%,80%,${.25 + level})`; g.lineWidth = 1.5 * devicePixelRatio; g.beginPath();
-    for (let i = 0; i <= 256; i++) {
-      const v = (wave[(i % 256) * 4] - 128) / 128, a = (i / 256) * Math.PI * 2;
-      const rr = r0 * 1.6 + v * R * .06 * (1 + level * 3);
-      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
-      i ? g.lineTo(x, y) : g.moveTo(x, y);
-    }
-    g.stroke();
+async function syncBuffers() {
+  const r = await fetch('/api/call/recordings', { cache: 'no-store' });
+  if (!r.ok) return;
+  const list = await r.json();
+  const keep = new Set(list.map(i => i.fileName));
+  for (const k of [...buffers.keys()]) if (!keep.has(k)) buffers.delete(k);
+  for (const i of list) {
+    if (buffers.has(i.fileName)) continue;
+    buffers.set(i.fileName, null); // 중복 로딩 방지
+    try {
+      const ab = await (await fetch(i.url)).arrayBuffer();
+      buffers.set(i.fileName, await ctx.decodeAudioData(ab));
+    } catch (e) { buffers.delete(i.fileName); }
   }
 }
-frame();
 
-// 입력 없으면 UI 숨김
-let idleT; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 4000); };
-['mousemove', 'touchstart', 'keydown'].forEach(e => addEventListener(e, wake)); wake();
-addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); $('play').click(); } });
+// ---------- ambient mixer ----------
+const rnd = (a, b) => a + Math.random() * (b - a);
+function pickBuffer() {
+  const ready = [...buffers.entries()].filter(([, b]) => b);
+  if (!ready.length) return null;
+  let pool = ready.filter(([k]) => !recent.includes(k));
+  if (!pool.length) pool = ready;
+  const [k, b] = pool[Math.floor(Math.random() * pool.length)];
+  recent.push(k); if (recent.length > Math.min(3, ready.length - 1)) recent.shift();
+  return b;
+}
+function spawnVoice() {
+  const buf = pickBuffer(); if (!buf) return;
+  const now = ctx.currentTime + .05;
+  const rate = Math.random() < .12 ? rnd(.5, .65) : rnd(.82, 1.08);       // 가끔 한 옥타브 가까이 내려 깔림
+  const segDur = Math.min(buf.duration, rnd(4, 14));
+  const off = rnd(0, Math.max(0, buf.duration - segDur));
+  const wall = segDur / rate;                                             // 실제 재생 시간
+  const fin = Math.min(rnd(1.5, 3.5), wall / 2.2), fout = Math.min(rnd(2, 4.5), wall / 2.2);
+
+  const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(rnd(900, 2500), now); lp.frequency.linearRampToValueAtTime(rnd(2500, 7000), now + wall);
+  const g = ctx.createGain(); const peak = rnd(.35, .8);
+  g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(peak, now + fin);
+  g.gain.setValueAtTime(peak, now + wall - fout); g.gain.linearRampToValueAtTime(0, now + wall);
+  const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(rnd(-.9, .9), now); pan.pan.linearRampToValueAtTime(rnd(-.9, .9), now + wall);
+  const send = ctx.createGain(); send.gain.value = rnd(.3, .9);
+
+  src.connect(lp); lp.connect(g); g.connect(pan); pan.connect(master); pan.connect(send); send.connect(reverbSend);
+  src.start(now, off, segDur);
+  voices++; src.onended = () => { voices--; [src, lp, g, pan, send].forEach(n => n.disconnect()); };
+}
+function scheduler() {
+  if (!playing) return;
+  const target = Math.min(5, 2 + Math.floor(buffers.size / 2));
+  if (voices < target && Math.random() < .55) spawnVoice();
+}
+function setPlaying(p) {
+  if (p === playing || !ctx) return;
+  playing = p;
+  const t = ctx.currentTime;
+  master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t);
+  master.gain.linearRampToValueAtTime(p ? .9 : 0, t + (p ? 4 : 2.5));
+  if (p) { if (!sched) sched = setInterval(scheduler, 700); for (let i = 0; i < 2; i++) spawnVoice(); }
+  else { clearInterval(sched); sched = null; }
+}
+
+// ---------- connection ----------
+let okAt = 0;
+async function beat() {
+  try {
+    const r = await fetch('/api/speaker/heartbeat', { method: 'POST', cache: 'no-store' });
+    if (r.status === 401) { location.href = '/login'; return; }
+    if (!r.ok) throw 0;
+    const s = await r.json(); okAt = Date.now();
+    setPlaying(!!s.playing);
+  } catch (e) {}
+  if (!unlocked) return;
+  setSt(Date.now() - okAt < 6000 ? 'ok' : 'bad', Date.now() - okAt < 6000 ? 'connected' : 'disconnected');
+}
+
+async function unlock() {
+  if (unlocked) return; unlocked = true;
+  buildGraph(); await ctx.resume();
+  setInterval(beat, 2000); beat();
+  syncBuffers(); setInterval(syncBuffers, 15000);
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+}
+addEventListener('pointerdown', unlock);
+addEventListener('keydown', unlock);
+document.addEventListener('visibilitychange', () => { if (ctx && ctx.state !== 'running') ctx.resume(); });
 </script>
 </body>
 </html>

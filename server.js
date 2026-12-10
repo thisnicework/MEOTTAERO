@@ -787,6 +787,22 @@ app.post('/api/call/record', express.raw({ type: () => true, limit: '50mb' }), a
   res.json(result);
 });
 
+// Speaker: heartbeat + play command (speaker polls, control commands)
+app.post('/api/speaker/heartbeat', requireAdminApi, async (req, res) => {
+  noStore(res);
+  const s = await db.patchSpeakerState({ lastSeen: Date.now() });
+  res.json({ playing: s.playing });
+});
+app.get('/api/speaker/state', requireAdminApi, async (req, res) => {
+  noStore(res);
+  const s = await db.getSpeakerState();
+  res.json({ playing: s.playing, connected: Date.now() - s.lastSeen < 8000 });
+});
+app.post('/api/speaker/command', requireAdminApi, async (req, res) => {
+  const s = await db.patchSpeakerState({ playing: !!req.body.playing });
+  res.json({ playing: s.playing });
+});
+
 // Admin: list / delete recordings
 app.get('/api/call/recordings', requireAdminApi, async (req, res) => {
   noStore(res);

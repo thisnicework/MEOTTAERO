@@ -1173,3 +1173,24 @@ export async function deleteCallRecording(fileName) {
   try { fs.unlinkSync(path.join(CALL_LOCAL_DIR, fileName)); return { success: true }; }
   catch (e) { return { success: false, error: e.message }; }
 }
+
+// ----- Speaker (ambient playback) state: stored in booth_call row id=2 -----
+let memSpeaker = { playing: false, lastSeen: 0 };
+export async function getSpeakerState() {
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.from('booth_call').select('state').eq('id', 2).maybeSingle();
+      if (!error && data && data.state) return { playing: false, lastSeen: 0, ...data.state };
+    } catch (e) { /* memory fallback */ }
+  }
+  return { ...memSpeaker };
+}
+export async function patchSpeakerState(patch) {
+  const next = { ...(await getSpeakerState()), ...patch };
+  memSpeaker = next;
+  if (supabase) {
+    try { await supabase.from('booth_call').upsert({ id: 2, state: next, updated_at: new Date().toISOString() }); }
+    catch (e) { console.warn('speaker state write failed:', e.message); }
+  }
+  return next;
+}
