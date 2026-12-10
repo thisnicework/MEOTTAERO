@@ -725,6 +725,78 @@ app.post('/admin/delete', requireAdminAuth, async (req, res) => {
   }
 });
 
+// ===================== Call Booth: /phone, /control, /speaker =====================
+function isAdmin(req) {
+  const cookies = req.headers.cookie ? Object.fromEntries(req.headers.cookie.split(';').map(c => c.trim().split('='))) : {};
+  return cookies.admin_session === 'true';
+}
+function requireAdminApi(req, res, next) {
+  if (!isAdmin(req)) return res.status(401).json({ error: 'unauthorized' });
+  next();
+}
+const noStore = (res) => res.setHeader('Cache-Control', 'no-store');
+
+// Pages
+app.get('/phone', (req, res) => res.render('phone'));
+app.get('/control', requireAdminAuth, (req, res) => res.render('control'));
+app.get('/speaker', requireAdminAuth, (req, res) => res.render('speaker'));
+
+// State (polled by /phone and /control)
+app.get('/api/call/state', async (req, res) => {
+  noStore(res);
+  res.json({ ...(await db.getCallState()), serverNow: Date.now() });
+});
+
+// Admin: dial
+app.post('/api/call/dial', requireAdminApi, async (req, res) => {
+  const name = String(req.body.name || '').trim().slice(0, 40);
+  const minutes = Number(req.body.minutes);
+  if (!name) return res.status(400).json({ error: '이름을 입력하세요.' });
+  const duration = Math.min(Math.max(Math.round((minutes > 0 ? minutes : 3) * 60), 10), 30 * 60);
+  const cur = await db.getCallState();
+  if (cur.status === 'ringing' || cur.status === 'active') return res.status(409).json({ error: '이미 통화 중입니다.' });
+  res.json(await db.dialCall(name, duration));
+});
+
+// Phone: answer / end
+app.post('/api/call/answer', async (req, res) => {
+  const s = await db.answerCall(String(req.body.callId || ''));
+  if (!s) return res.status(409).json({ error: 'not ringing' });
+  res.json(s);
+});
+app.post('/api/call/end', async (req, res) => {
+  const allowed = ['hangup', 'declined', 'admin'];
+  let reason = allowed.includes(req.body.reason) ? req.body.reason : 'hangup';
+  if (reason === 'admin' && !isAdmin(req)) reason = 'hangup';
+  res.json(await db.endCall(String(req.body.callId || ''), reason));
+});
+app.post('/api/call/reset', requireAdminApi, async (req, res) => res.json(await db.resetCall()));
+
+// Phone: upload recording (raw audio body)
+app.post('/api/call/record', express.raw({ type: () => true, limit: '50mb' }), async (req, res) => {
+  const buffer = req.body;
+  if (!Buffer.isBuffer(buffer) || buffer.length < 500) return res.status(400).json({ error: 'empty recording' });
+  let name = '';
+  try { name = decodeURIComponent(String(req.headers['x-call-name'] || '')); } catch { name = ''; }
+  const ct = (req.headers['content-type'] || '').toLowerCase();
+  const isMp4 = ct.includes('mp4') || (buffer.length > 8 && buffer.toString('utf8', 4, 8) === 'ftyp');
+  const isOgg = ct.includes('ogg');
+  const ext = isMp4 ? 'mp4' : isOgg ? 'ogg' : 'webm';
+  const result = await db.saveCallRecording(name.slice(0, 40), buffer, ext, isMp4 ? 'audio/mp4' : isOgg ? 'audio/ogg' : 'audio/webm');
+  if (!result.success) return res.status(500).json({ error: result.error });
+  res.json(result);
+});
+
+// Admin: list / delete recordings
+app.get('/api/call/recordings', requireAdminApi, async (req, res) => {
+  noStore(res);
+  res.json(await db.listCallRecordings());
+});
+app.delete('/api/call/recordings/:fileName', requireAdminApi, async (req, res) => {
+  const r = await db.deleteCallRecording(req.params.fileName);
+  res.status(r.success ? 200 : 400).json(r);
+});
+
 // 404 Error Handler (Catch-all for unmatched routes)
 app.use((req, res, next) => {
   res.status(404).render('404', {
