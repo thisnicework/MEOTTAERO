@@ -144,7 +144,7 @@ setInterval(refresh, 1000); setInterval(render, 250); refresh();
 
 async function loadRecs() {
   const r = await fetch('/api/call/recordings', { cache:'no-store' });
-  if (r.status === 401) { location.href = '/login'; return; }
+  
   const list = await r.json();
   $('count').textContent = list.length ? `(${list.length})` : '';
   if (!list.length) { $('recs').innerHTML = '<div class="sub">아직 녹음이 없습니다.</div>'; return; }

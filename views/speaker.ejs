@@ -106,7 +106,7 @@ let okAt = 0;
 async function beat() {
   try {
     const r = await fetch('/api/speaker/heartbeat', { method: 'POST', cache: 'no-store' });
-    if (r.status === 401) { location.href = '/login'; return; }
+    
     if (!r.ok) throw 0;
     const s = await r.json(); okAt = Date.now();
     setPlaying(!!s.playing);
