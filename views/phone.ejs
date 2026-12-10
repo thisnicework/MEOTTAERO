@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -88,6 +88,7 @@
   #active .end { display:flex; justify-content:center; padding:0 0 calc(11px + env(safe-area-inset-bottom)); }
   #endedmsg { position:fixed; left:0; right:0; top:46%; text-align:center; font-size:22px; display:none; }
 </style>
+<%- include('partials/lock') %>
 </head>
 <body>
 
@@ -178,33 +179,58 @@
   function stopRing() { if (ringTimer) clearInterval(ringTimer); ringTimer = null; }
 
   // ---------- recording ----------
-  function startRecording() {
-    if (!stream) return;
+  const MIC = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } };
+  async function ensureStream() {
+    const t = stream && stream.getAudioTracks()[0];
+    if (t && t.readyState === 'live') return true;
+    try { stream = await navigator.mediaDevices.getUserMedia(MIC); return true; }
+    catch (e) { stream = null; return false; }
+  }
+  async function startRecording() {
+    recorder = null; chunks = [];
+    if (!(await ensureStream())) { report({ ok: false, error: 'mic unavailable' }); return; }
     try {
       const cands = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
       recMime = cands.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
-      recorder = new MediaRecorder(stream, recMime ? { mimeType: recMime } : undefined);
-      chunks = [];
+      // 음성용 저비트레이트: 업로드 4.5MB 제한(서버리스)을 넘지 않도록 (48kbps ≈ 0.36MB/분)
+      const opt = { audioBitsPerSecond: 48000 }; if (recMime) opt.mimeType = recMime;
+      recorder = new MediaRecorder(stream, opt);
       recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
       recorder.start(1000);
-    } catch (err) { console.warn('record start failed', err); recorder = null; }
+    } catch (err) { recorder = null; report({ ok: false, error: 'recorder start: ' + (err && err.message) }); }
   }
-  function stopAndUpload(name) {
+  function report(info) { callIdForReport && post('/api/call/report', { callId: callIdForReport, ...info }); }
+  let callIdForReport = '';
+  const pending = [];                       // 업로드 실패분은 성공할 때까지 재시도
+  async function flushPending() {
+    if (flushPending.busy) return; flushPending.busy = true;
+    while (pending.length) {
+      const it = pending[0];
+      try {
+        const res = await fetch('/api/call/record', { method: 'POST', body: it.blob,
+          headers: { 'Content-Type': it.blob.type, 'x-call-name': encodeURIComponent(it.name) } });
+        if (res.ok) { pending.shift(); post('/api/call/report', { callId: it.callId, ok: true, size: it.blob.size, mime: it.blob.type }); continue; }
+        let msg = ''; try { msg = (await res.json()).error || ''; } catch (e) {}
+        it.err = 'HTTP ' + res.status + ' ' + msg;
+      } catch (e) { it.err = 'network: ' + (e && e.message); }
+      post('/api/call/report', { callId: it.callId, ok: false, size: it.blob.size, error: it.err, retry: ++it.tries });
+      if (it.tries >= 20) { pending.shift(); continue; }
+      break;
+    }
+    flushPending.busy = false;
+  }
+  setInterval(flushPending, 5000);
+  function stopAndUpload(name, callId) {
     const r = recorder; recorder = null;
-    if (!r || r.state === 'inactive') return;
-    r.onstop = async () => {
+    if (!r) { return; }
+    if (r.state === 'inactive') { report({ ok: false, error: 'recorder inactive' }); return; }
+    r.onstop = () => {
       const blob = new Blob(chunks, { type: r.mimeType || recMime || 'audio/webm' });
       chunks = [];
-      if (blob.size < 500) return;
-      for (let i = 0; i < 3; i++) {
-        try {
-          const res = await fetch('/api/call/record', { method: 'POST', body: blob,
-            headers: { 'Content-Type': blob.type, 'x-call-name': encodeURIComponent(name) } });
-          if (res.ok) return;
-        } catch (e) {}
-        await new Promise(r => setTimeout(r, 1500));
-      }
+      if (blob.size < 500) { post('/api/call/report', { callId, ok: false, error: 'empty recording (' + blob.size + 'B)' }); return; }
+      pending.push({ blob, name, callId, tries: 0 }); flushPending();
     };
+    try { r.requestData(); } catch (e) {}
     r.stop();
   }
 
@@ -235,7 +261,7 @@
     if (!s || s.error) { goIdle(false); return; }
     call = s; phase = 'active';
     $('acName').textContent = s.name;
-    show('active'); startRecording();
+    show('active'); callIdForReport = s.callId; startRecording();
   }
   async function decline() { if (phase !== 'incoming') return; const id = call.callId; handled.add(id); goIdle(false); await post('/api/call/end', { callId: id, reason: 'declined' }); }
   async function hangup() { if (phase !== 'active') return; await finish(true); }
@@ -244,7 +270,7 @@
     const c = call; if (!c) return;
     handled.add(c.callId);
     if (notify) post('/api/call/end', { callId: c.callId, reason: 'hangup' });
-    stopAndUpload(c.name);
+    stopAndUpload(c.name, c.callId);
     goIdle(true);
   }
 

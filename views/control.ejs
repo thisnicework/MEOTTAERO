@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>// MEOTTAERO — Control</title>
 <style>
@@ -40,6 +40,7 @@
   .rec button { padding:6px 12px; font-size:13px; }
   .err { color:var(--red); font-size:14px; margin-top:8px; min-height:18px; }
 </style>
+<%- include('partials/lock') %>
 </head>
 <body>
 <main>
@@ -66,6 +67,7 @@
     <h2>부스 상태</h2>
     <div class="st"><span class="dot" id="dot"></span><span id="stText">-</span></div>
     <div class="sub" id="stSub"></div>
+    <div class="sub" id="upSub"></div>
     <div class="actions">
       <button class="end" id="endBtn" disabled>강제 종료</button>
       <button id="resetBtn">상태 초기화</button>
@@ -76,6 +78,11 @@
     <h2>스피커 · 앰비언트</h2>
     <div class="st"><span class="dot" id="spDot"></span><span id="spText">-</span></div>
     <div class="sub">녹음된 메시지들이 겹치고 흐르며 계속 섞여 재생됩니다. 스피커 기기에서 /speaker를 열고 화면을 한 번 탭해야 연결됩니다.</div>
+    <div class="row" style="align-items:center;margin-top:14px">
+      <span class="sub" style="margin:0;width:48px">볼륨</span>
+      <input type="range" id="vol" min="0" max="4" step="0.1" value="2" style="flex:1;padding:0;accent-color:#3b5bff">
+      <span id="volVal" class="sub" style="margin:0;width:44px;text-align:right">2.0×</span>
+    </div>
     <div class="actions">
       <button class="go" id="spStart">시작</button>
       <button class="end" id="spStop">정지</button>
@@ -130,6 +137,8 @@ function render() {
   else if (st.status === 'active') { const el = (now - st.answeredAt)/1000; t = `“${st.name}” 통화 중 ${mmss(el)}`; sub = `제한 ${mmss(st.duration)} · 남은 ${mmss(st.duration - el)}`; }
   else if (st.status === 'ended') { t = '통화 종료'; sub = `“${st.name}” · ${REASON[st.endReason] || ''}`; }
   $('stText').textContent = t; $('stSub').textContent = sub;
+  const u = st.lastUpload;
+  $('upSub').textContent = u ? (u.ok ? `녹음 업로드 성공 (${(u.size/1024).toFixed(0)}KB)` : `⚠ 녹음 업로드 실패: ${u.error || '알 수 없음'}${u.retry ? ' · 재시도 ' + u.retry : ''}${u.size ? ' · ' + (u.size/1024).toFixed(0) + 'KB' : ''}`) : '';
 }
 
 async function refresh() {
@@ -167,10 +176,13 @@ loadRecs(); setInterval(loadRecs, 20000);
 let sp = { playing:false, connected:false };
 async function spRefresh() {
   try { sp = await (await fetch('/api/speaker/state', { cache:'no-store' })).json(); } catch {}
+  if (!volDrag && typeof sp.volume === 'number') { $('vol').value = sp.volume; $('volVal').textContent = sp.volume.toFixed(1) + '×'; }
   $('spDot').className = 'dot ' + (sp.connected ? (sp.playing ? 'active' : '') : '');
   $('spText').textContent = !sp.connected ? '스피커 연결 안 됨' : (sp.playing ? '재생 중 (연결됨)' : '연결됨 · 정지');
   $('spStart').disabled = !sp.connected || sp.playing; $('spStop').disabled = !sp.playing;
 }
+let volTimer = null, volDrag = false;
+$('vol').addEventListener('input', () => { volDrag = true; $('volVal').textContent = Number($('vol').value).toFixed(1) + '×'; clearTimeout(volTimer); volTimer = setTimeout(async () => { await post('/api/speaker/command', { volume: Number($('vol').value) }); volDrag = false; }, 250); });
 const spCmd = async (p) => { await post('/api/speaker/command', { playing:p }); spRefresh(); };
 $('spStart').onclick = () => spCmd(true); $('spStop').onclick = () => spCmd(false);
 setInterval(spRefresh, 2000); spRefresh();

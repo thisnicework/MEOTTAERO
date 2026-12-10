@@ -769,6 +769,11 @@ app.post('/api/call/end', async (req, res) => {
   let reason = allowed.includes(req.body.reason) ? req.body.reason : 'hangup';
   res.json(await db.endCall(String(req.body.callId || ''), reason));
 });
+app.post('/api/call/report', async (req, res) => {
+  const { ok, error, size, mime, retry } = req.body || {};
+  const info = { ok: !!ok, error: String(error || '').slice(0, 200), size: Number(size) || 0, mime: String(mime || '').slice(0, 40), retry: Number(retry) || 0 };
+  res.json(await db.reportUpload(String(req.body.callId || ''), info));
+});
 app.post('/api/call/reset', async (req, res) => res.json(await db.resetCall()));
 
 // Phone: upload recording (raw audio body)
@@ -790,16 +795,19 @@ app.post('/api/call/record', express.raw({ type: () => true, limit: '50mb' }), a
 app.post('/api/speaker/heartbeat', async (req, res) => {
   noStore(res);
   const s = await db.patchSpeakerState({ lastSeen: Date.now() });
-  res.json({ playing: s.playing });
+  res.json({ playing: s.playing, volume: s.volume ?? 2 });
 });
 app.get('/api/speaker/state', async (req, res) => {
   noStore(res);
   const s = await db.getSpeakerState();
-  res.json({ playing: s.playing, connected: Date.now() - s.lastSeen < 8000 });
+  res.json({ playing: s.playing, volume: s.volume ?? 2, connected: Date.now() - s.lastSeen < 8000 });
 });
 app.post('/api/speaker/command', async (req, res) => {
-  const s = await db.patchSpeakerState({ playing: !!req.body.playing });
-  res.json({ playing: s.playing });
+  const patch = {};
+  if (req.body.playing !== undefined) patch.playing = !!req.body.playing;
+  if (req.body.volume !== undefined) patch.volume = Math.min(Math.max(Number(req.body.volume) || 0, 0), 5);
+  const s = await db.patchSpeakerState(patch);
+  res.json({ playing: s.playing, volume: s.volume ?? 2 });
 });
 
 // Admin: list / delete recordings
