@@ -40,32 +40,35 @@
   .tabbar div.on { color:#0a84ff; }
   .tabbar span { display:block; font-size:22px; margin-bottom:2px; }
 
-  /* incoming + active */
-  .callbg { background:linear-gradient(180deg,#3a3a3c 0%,#1c1c1e 55%,#0a0a0b 100%); }
-  .who { text-align:center; padding-top:70px; }
-  .who h1 { font-size:38px; font-weight:500; margin:0 24px 6px; word-break:keep-all; }
-  .who p { margin:0; color:var(--dim); font-size:19px; }
-  .avatar { width:104px; height:104px; border-radius:50%; margin:0 auto 22px; background:linear-gradient(180deg,#a5aab3,#6e737c); display:flex; align-items:center; justify-content:center; font-size:46px; font-weight:500; color:#fff; }
+  /* incoming + active (iOS call screen) */
+  .callbg { background:#242424; }
+  .who { text-align:center; padding-top:calc(78px + env(safe-area-inset-top)); }
+  .who .lbl { color:rgba(235,235,245,.5); font-size:22px; font-weight:500; margin:0 0 4px; }
+  .who h1 { font-size:36px; font-weight:700; margin:0 24px; letter-spacing:-.2px; word-break:keep-all; }
+  .who .timer { margin:6px 0 0; color:rgba(235,235,245,.6); font-size:22px; font-weight:400; font-variant-numeric:tabular-nums; }
   .spacer { flex:1; }
 
-  #incoming .quick { display:flex; justify-content:space-between; padding:0 48px 40px; color:#fff; font-size:14px; }
-  #incoming .quick div { text-align:center; }
-  #incoming .quick span { display:flex; width:52px; height:52px; border-radius:50%; background:var(--key); align-items:center; justify-content:center; margin:0 auto 6px; font-size:22px; }
-  .answer { display:flex; justify-content:space-between; padding:0 48px 64px; }
-  .answer div { text-align:center; font-size:14px; }
-  .circ { width:78px; height:78px; border-radius:50%; border:0; display:flex; align-items:center; justify-content:center; margin:0 auto 8px; }
-  .circ.g { background:var(--green); } .circ.r { background:var(--red); }
-  .circ svg { width:36px; height:36px; fill:#fff; }
-  .circ.r svg { transform:rotate(135deg); }
-  #incoming.on .circ.g { animation:pulse 1.4s infinite; }
-  @keyframes pulse { 0%,100%{ box-shadow:0 0 0 0 rgba(48,209,88,.55);} 50%{ box-shadow:0 0 0 16px rgba(48,209,88,0);} }
+  .sub2 { display:flex; justify-content:space-between; padding:0 38px; margin-bottom:62px; }
+  .sub2 div { display:flex; flex-direction:column; align-items:center; gap:8px; font-size:16px; color:#fff; }
+  .sub2 span { width:50px; height:50px; border-radius:50%; background:rgba(120,120,128,.36); display:flex; align-items:center; justify-content:center; }
+  .sub2 svg { width:24px; height:24px; fill:#fff; }
 
-  #active .grid { display:grid; grid-template-columns:repeat(3,78px); gap:22px 28px; justify-content:center; padding:28px 0 22px; }
-  #active .opt { text-align:center; font-size:12px; color:#fff; }
-  #active .opt button { width:78px; height:78px; border-radius:50%; border:0; background:var(--key); color:#fff; font-size:26px; display:flex; align-items:center; justify-content:center; margin-bottom:6px; }
-  #active .opt button.sel { background:#fff; color:#000; }
-  #active .opt.dis { opacity:.4; }
-  #active .end { display:flex; justify-content:center; padding:6px 0 48px; }
+  .answer { display:flex; justify-content:space-between; padding:0 40px calc(44px + env(safe-area-inset-bottom)); }
+  .answer > div { display:flex; flex-direction:column; align-items:center; gap:10px; font-size:17px; color:#fff; }
+  .circ { width:92px; height:92px; border-radius:50%; border:0; display:flex; align-items:center; justify-content:center; padding:0; position:relative; }
+  .circ.g { background:radial-gradient(circle at 50% 30%,#4a9a52,#3a8441 70%); box-shadow:inset 0 0 0 1.5px rgba(150,255,160,.55), inset 0 -6px 14px rgba(0,0,0,.18); }
+  .circ.r { background:radial-gradient(circle at 50% 30%,#b8302a,#a3251f 70%); box-shadow:inset 0 0 0 1.5px rgba(255,140,130,.55), inset 0 -6px 14px rgba(0,0,0,.2); }
+  .circ:active { filter:brightness(.8); }
+  .circ svg { width:44px; height:44px; fill:#fff; }
+  .circ.r svg { transform:rotate(135deg); }
+
+  #active .grid { display:grid; grid-template-columns:repeat(3,84px); gap:26px 32px; justify-content:center; padding:0 0 30px; }
+  #active .opt { display:flex; flex-direction:column; align-items:center; gap:8px; font-size:14px; color:#fff; }
+  #active .opt button { width:84px; height:84px; border-radius:50%; border:0; background:rgba(120,120,128,.36); display:flex; align-items:center; justify-content:center; padding:0; }
+  #active .opt button svg { width:34px; height:34px; fill:#fff; }
+  #active .opt button.sel { background:#fff; } #active .opt button.sel svg { fill:#000; }
+  #active .opt.dis { opacity:.45; }
+  #active .end { display:flex; justify-content:center; padding:0 0 calc(40px + env(safe-area-inset-bottom)); }
   #endedmsg { position:fixed; left:0; right:0; top:46%; text-align:center; font-size:22px; display:none; }
 </style>
 </head>
@@ -93,37 +96,39 @@
   </div>
 </div>
 
-<!-- 2. incoming -->
+<!-- 2. incoming (iOS 잠금/일반 수신 화면) -->
 <div id="incoming" class="screen callbg">
   <div class="who">
-    <div class="avatar" id="inInitial"></div>
+    <p class="lbl">휴대전화</p>
     <h1 id="inName"></h1>
-    <p>모바일</p>
   </div>
   <div class="spacer"></div>
-  <div class="quick"><div><span>🔔</span>알림</div><div><span>💬</span>메시지</div></div>
+  <div class="sub2">
+    <div><span><svg viewBox="0 0 24 24"><path d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.5 3.4 6-.2 1.3-.8 2.5-1.6 3.4-.2.3 0 .7.4.6 1.9-.3 3.5-1 4.7-1.9.9.2 2 .4 3.1.4 5.5 0 10-3.6 10-8s-4.5-8.5-10-8.5z"/></svg></span>메시지 보내기</div>
+    <div><span><svg viewBox="0 0 24 24"><path d="M6.5 7a5 5 0 0 0 0 10h11a5 5 0 0 0 0-10 5 5 0 0 0-4.6 3h-2.8A5 5 0 0 0 6.5 7zm0 2.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6zm11 0a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6z"/></svg></span>음성 메시지</div>
+  </div>
   <div class="answer">
-    <div><button class="circ r" id="declineBtn"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button>거절</div>
-    <div><button class="circ g" id="acceptBtn"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button>수락</div>
+    <div><button class="circ r" id="declineBtn" aria-label="거절"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button>거절</div>
+    <div><button class="circ g" id="acceptBtn" aria-label="응답"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button>응답</div>
   </div>
 </div>
 
 <!-- 3. active -->
 <div id="active" class="screen callbg">
-  <div class="who" style="padding-top:56px">
+  <div class="who">
     <h1 id="acName"></h1>
-    <p id="acTimer">00:00</p>
+    <p class="timer" id="acTimer">00:00</p>
   </div>
   <div class="spacer"></div>
   <div class="grid">
-    <div class="opt"><button id="muteBtn">🎙</button>소리 끄기</div>
-    <div class="opt dis"><button>⌨</button>키패드</div>
-    <div class="opt dis"><button>🔊</button>오디오</div>
-    <div class="opt dis"><button>🎥</button>FaceTime</div>
-    <div class="opt dis"><button>＋</button>연락처 추가</div>
-    <div class="opt dis"><button>👤</button>연락처</div>
+    <div class="opt"><button id="muteBtn" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 0 0-7 0v5a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 0 0-2 0 4 4 0 0 1-8 0 1 1 0 0 0-2 0 6 6 0 0 0 5 5.9V19H9.5a1 1 0 0 0 0 2h5a1 1 0 0 0 0-2H13v-2.1A6 6 0 0 0 18 11z"/></svg></button>소리 끄기</div>
+    <div class="opt dis"><button><svg viewBox="0 0 24 24"><g><circle cx="5" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="19" cy="4" r="2"/><circle cx="5" cy="10" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><circle cx="5" cy="16" r="2"/><circle cx="12" cy="16" r="2"/><circle cx="19" cy="16" r="2"/><circle cx="12" cy="22" r="2"/></g></svg></button>키패드</div>
+    <div class="opt dis"><button><svg viewBox="0 0 24 24"><path d="M3 9.5v5h3.5l5 4.2V5.3l-5 4.2H3zm13.2 2.5a4 4 0 0 0-2-3.4v6.8a4 4 0 0 0 2-3.4zm-2-7.3v1.9a7 7 0 0 1 0 10.8v1.9a9 9 0 0 0 0-14.6z"/></svg></button>오디오</div>
+    <div class="opt dis"><button><svg viewBox="0 0 24 24"><path d="M10 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM3 19c0-3 3-5 7-5s7 2 7 5v1H3v-1zm15-8V8h-2V6h2V3h2v3h2v2h-2v3h-2z"/></svg></button>통화 추가</div>
+    <div class="opt dis"><button><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h8A2.5 2.5 0 0 1 16 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 3 16.5v-9zm14 3.2 4.4-3c.4-.3 1 0 1 .5v7.6c0 .5-.6.8-1 .5l-4.4-3v-2.6z"/></svg></button>FaceTime</div>
+    <div class="opt dis"><button><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm0 12a7 7 0 0 1-5.4-2.6c.9-1.6 3-2.4 5.4-2.4s4.5.8 5.4 2.4A7 7 0 0 1 12 18.5z"/></svg></button>연락처</div>
   </div>
-  <div class="end"><button class="circ r" id="hangBtn" style="margin:0"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button></div>
+  <div class="end"><button class="circ r" id="hangBtn" aria-label="종료"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></button></div>
 </div>
 <div id="endedmsg">통화 종료됨</div>
 
@@ -223,7 +228,6 @@
   function goIncoming(s) {
     phase = 'incoming'; call = s;
     $('inName').textContent = s.name;
-    $('inInitial').textContent = (s.name || '?').trim().charAt(0);
     show('incoming'); startRing();
     if (navigator.vibrate) navigator.vibrate([500, 300, 500, 300, 500]);
   }
