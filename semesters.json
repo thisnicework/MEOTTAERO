@@ -1,10 +1,16 @@
 [
   {
-    "id": "sunset-camp",
-    "title": "Sunset Camp",
+    "id": "underwater-camp",
+    "title": "Underwater Camp",
     "term": "Dec. 2026",
     "isEmpty": false,
     "isUpcoming": true
+  },
+  {
+    "id": "sunset-camp",
+    "title": "Sunset Camp",
+    "term": "Dec. 2026",
+    "isEmpty": false
   },
   {
     "id": "dance-marathon",

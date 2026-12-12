@@ -298,6 +298,14 @@
                           </div>
                           <% } %>
 
+                          <% if (activeSemester.id==='underwater-camp' ) { %>
+                            <hr>
+                            <video autoplay loop muted playsinline preload="auto"
+                              style="max-width: 480px; width: 100%; height: auto; display: block; margin-top: 1.5rem; margin-bottom: 1.5rem; border: none;">
+                              <source src="/underwater-camp-poster.mp4" type="video/mp4">
+                            </video>
+                            <% } %>
+
                           <% if (activeSemester.id==='sunset-camp' ) { %>
                             <hr>
                             <img src="/SunsetCamp.jpeg" alt="Sunset Camp Poster"

@@ -42,6 +42,46 @@ function loadStudents() {
 function loadSemesters() {
   const semestersRaw = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'semesters.json'), 'utf8'));
   return semestersRaw.map(sem => {
+    if (sem.id === 'underwater-camp') {
+      return {
+        ...sem,
+        description: `
+          <div class="project-text" style="max-width: 480px; margin-bottom: 2rem;">
+            <p class="bold" style="font-size: 1.25rem; margin-bottom: 0.5rem; color: var(--color-high);">Underwater Camp</p>
+            <p class="bold" style="margin-bottom: 1.25rem; font-size: 0.95rem; line-height: 1.6;">
+              물속에서 듣는 소리
+            </p>
+            <p style="margin-bottom: 1.5rem; font-size: 0.95rem; line-height: 1.6;">
+              벽에 흔들리는 물결을 바라보고,<br>
+              먹먹하게 울리는 소리 사이로 귀를 기울이고,<br>
+              느리게 헤엄치는 물고기 옆에서<br>
+              물속의 음악을 듣습니다
+            </p>
+
+            <p class="bold" style="color: var(--color-high);">✪ Open at</p>
+            <p style="margin-bottom: 1rem;">12.13 (일) PM 4:00 – 5:10</p>
+
+            <p class="bold" style="color: var(--color-high);">✪ Location</p>
+            <p style="margin-bottom: 1.5rem;">📍 다농마트 3층 (경기도 안산시 단원구 예술대학로 18)</p>
+
+            <p class="bold" style="color: var(--color-high);">✪ DJ</p>
+            <p style="margin-bottom: 1rem;">
+              Jang Pyeonghwa <a href="https://instagram.com/jang_peace" target="_blank" rel="noopener noreferrer">@jang_peace</a>
+            </p>
+
+            <p class="bold" style="color: var(--color-high);">✪ DIY MIDI Controller</p>
+            <p style="margin-bottom: 1rem;">
+              Cha Jaeyoon <a href="https://instagram.com/oowaeg" target="_blank" rel="noopener noreferrer">@oowaeg</a>
+            </p>
+
+            <p class="bold" style="color: var(--color-high);">✪ Fish Tank Installation</p>
+            <p style="margin-bottom: 1.5rem;">
+              Ahn Hyunjun <a href="https://instagram.com/thisnicework" target="_blank" rel="noopener noreferrer">@thisnicework</a>
+            </p>
+          </div>
+        `
+      };
+    }
     if (sem.id === 'sunset-camp') {
       return {
         ...sem,
@@ -69,9 +109,9 @@ function loadSemesters() {
             <p style="margin-bottom: 1.5rem;">📍 아텍 301</p>
 
             <div style="margin-top: 1.5rem; margin-bottom: 1.5rem;">
-              <a href="https://forms.gle/Hwu4B1rwrWjHXgfK7" target="_blank" rel="noopener noreferrer" class="no-arrow" style="display: block; width: 100%; text-align: center; text-decoration: none; padding: 0.85rem 1.25rem; border: 1px solid var(--color-fg); background: var(--color-fg); color: var(--color-bg); font-weight: bold; font-size: 1rem; box-sizing: border-box;">
-                Sunset Camp 신청하기 (REGISTER) ↗
-              </a>
+              <button type="button" class="submit-btn bold" disabled style="display: block; width: 100%; box-sizing: border-box;">
+                Sunset Camp 신청하기 (신청 마감)
+              </button>
             </div>
 
             <p class="bold" style="color: var(--color-high);">✪ Ambient Live Music</p>
