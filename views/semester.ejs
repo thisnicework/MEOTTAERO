@@ -34,14 +34,14 @@
           <img src="/dancemarathon_logo.png?v=2" alt="DANCE MARATHON Logo"
             style="height: 57px; width: auto; min-width: unset; min-height: unset; object-fit: contain; margin-right: 0; margin-left: var(--margin); align-self: flex-start; margin-top: 0;">
           <% } %>
-        <% if (activeSemester.id==='the-sia-vol-2' ) { %>
-          <img src="/thesia_vol.2.png?v=2" alt="THE SIA Logo"
-            style="height: 57px; width: auto; min-width: unset; min-height: unset; object-fit: contain; margin-right: 0; margin-left: var(--margin); align-self: flex-start; margin-top: 0;">
-          <% } %>
-        <% if (activeSemester.id==='다놀다농' ) { %>
-          <img src="/다놀다농_logo.png?v=5" alt="다놀다농 Logo"
-            style="height: 58.7px; width: auto; min-width: unset; min-height: unset; object-fit: contain; margin-right: 0; margin-left: var(--margin); align-self: flex-start; margin-top: 0 !important;">
-          <% } %>
+            <% if (activeSemester.id==='the-sia-vol-2' ) { %>
+              <img src="/thesia_vol.2.png?v=2" alt="THE SIA Logo"
+                style="height: 57px; width: auto; min-width: unset; min-height: unset; object-fit: contain; margin-right: 0; margin-left: var(--margin); align-self: flex-start; margin-top: 0;">
+              <% } %>
+                <% if (activeSemester.id==='다놀다농' ) { %>
+                  <img src="/다놀다농_logo.png?v=5" alt="다놀다농 Logo"
+                    style="height: 58.7px; width: auto; min-width: unset; min-height: unset; object-fit: contain; margin-right: 0; margin-left: var(--margin); align-self: flex-start; margin-top: 0 !important;">
+                  <% } %>
       </div>
       <hr>
 
@@ -49,12 +49,9 @@
 
 
 
-      <% if (activeSemester.id==='the-sia-vol-2' ) { 
-        const now = new Date();
-        const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-        const kst = new Date(utc + (3600000 * 9));
-        const isEarlyBird = kst < new Date('2026-07-31T00:00:00+09:00');
-      %>
+      <% if (activeSemester.id==='the-sia-vol-2' ) { const now=new Date(); const utc=now.getTime() +
+        (now.getTimezoneOffset() * 60000); const kst=new Date(utc + (3600000 * 9)); const isEarlyBird=kst < new
+        Date('2026-07-31T00:00:00+09:00'); %>
         <div id="booking-container" class="booking-section booking-closed">
           <h2 class="bold"
             style="color: var(--color-high); margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-fg); padding-bottom: 0.5rem;">
@@ -95,12 +92,16 @@
 
             <div class="deposit-info"
               style="margin-top: 1.5rem; margin-bottom: 1.5rem; border: 1px solid var(--color-high); padding: 1.25rem; background: rgba(0, 0, 255, 0.02); backdrop-filter: blur(10px);">
-              <h3 class="bold" style="color: var(--color-high); margin-bottom: 0.5rem; text-transform: uppercase;">참가비 입금 계좌</h3>
+              <h3 class="bold" style="color: var(--color-high); margin-bottom: 0.5rem; text-transform: uppercase;">참가비
+                입금 계좌</h3>
               <p class="bold" style="font-size: 1rem; color: var(--color-fg); margin-bottom: 0.5rem;">
                 <%= isEarlyBird ? '얼리버드: 참가비 30,000₩ / 관람비 25,000₩' : '일반예매: 참가비 35,000₩ / 관람비 30,000₩' %>
               </p>
-              <p class="bold" style="font-size: 1.2rem; color: var(--color-fg); margin-bottom: 0.5rem; word-break: keep-all;">토스뱅크 1001-4431-9159 장선휘</p>
-              <p style="font-size: 0.9em; line-height: 1.4; color: var(--color-fg); opacity: 0.85; margin: 0;">신청서 작성 + 입금 후 최종 신청 완료가 됩니다.</p>
+              <p class="bold"
+                style="font-size: 1.2rem; color: var(--color-fg); margin-bottom: 0.5rem; word-break: keep-all;">토스뱅크
+                1001-4431-9159 장선휘</p>
+              <p style="font-size: 0.9em; line-height: 1.4; color: var(--color-fg); opacity: 0.85; margin: 0;">신청서 작성 +
+                입금 후 최종 신청 완료가 됩니다.</p>
             </div>
 
             <div class="form-group privacy-group" style="margin-bottom: 1.5rem;">
@@ -190,7 +191,8 @@
 
                 <div class="deposit-info"
                   style="margin-top: 1.5rem; margin-bottom: 1.5rem; border: 1px solid var(--color-high); padding: 1.25rem; background: rgba(0, 0, 255, 0.02); backdrop-filter: blur(10px);">
-                  <p class="bold" style="font-size: 1rem; color: var(--color-fg); margin: 0; word-break: keep-all;">참가비는 당일 현장에서 음료 1잔을 구매해주시면 됩니다.</p>
+                  <p class="bold" style="font-size: 1rem; color: var(--color-fg); margin: 0; word-break: keep-all;">참가비는
+                    당일 현장에서 음료 1잔을 구매해주시면 됩니다.</p>
                 </div>
 
                 <div class="form-group privacy-group" style="margin-bottom: 1.5rem;">
@@ -281,308 +283,338 @@
                               object-fit: cover;
                               border: 1px solid var(--color-fg);
                               background: white;
-                              box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+                              box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
                               transition: transform 0.3s ease, box-shadow 0.3s ease;
                               cursor: pointer;
                             }
+
                             .diagonal-poster:hover,
                             .diagonal-poster.active-hover {
                               transform: scale(1.015) translate3d(0, -3px, 0) !important;
-                              box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+                              box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
                             }
                           </style>
-                          <div class="poster-diagonal-container" style="position: relative; max-width: 480px; width: 100%; aspect-ratio: 1 / 1.15; margin: 3rem 0; user-select: none;">
-                            <img class="diagonal-poster" src="/다놀다농_1.jpeg" alt="다놀다농 포스터 1" style="top: 0; left: 0; z-index: 3; transform: rotate(-1deg);" data-base-z="3">
-                            <img class="diagonal-poster" src="/다놀다농_2.jpeg" alt="다놀다농 포스터 2" style="top: 10%; left: 15%; z-index: 2; transform: rotate(1.5deg);" data-base-z="2">
-                            <img class="diagonal-poster" src="/다놀다농_3.jpeg" alt="다놀다농 포스터 3" style="top: 20%; left: 30%; z-index: 1; transform: rotate(-2deg);" data-base-z="1">
+                          <div class="poster-diagonal-container"
+                            style="position: relative; max-width: 480px; width: 100%; aspect-ratio: 1 / 1.15; margin: 3rem 0; user-select: none;">
+                            <img class="diagonal-poster" src="/다놀다농_1.jpeg" alt="다놀다농 포스터 1"
+                              style="top: 0; left: 0; z-index: 3; transform: rotate(-1deg);" data-base-z="3">
+                            <img class="diagonal-poster" src="/다놀다농_2.jpeg" alt="다놀다농 포스터 2"
+                              style="top: 10%; left: 15%; z-index: 2; transform: rotate(1.5deg);" data-base-z="2">
+                            <img class="diagonal-poster" src="/다놀다농_3.jpeg" alt="다놀다농 포스터 3"
+                              style="top: 20%; left: 30%; z-index: 1; transform: rotate(-2deg);" data-base-z="1">
                           </div>
                           <% } %>
 
-                          <% if (activeSemester.id==='sunset-camp' ) { %>
-                            <hr>
-                            <img src="/SunsetCamp.jpeg" alt="Sunset Camp Poster"
-                              style="max-width: 480px; width: 100%; height: auto; display: block; margin-top: 1.5rem; margin-bottom: 1.5rem;">
-                            <% } %>
-
-                          <% if (activeSemester.id==='dance-marathon' ) { %>
-                            <hr>
-                            <img src="/dancemarathon_poster.PNG?v=1" alt="DANCE MARATHON Poster"
-                              style="max-width: 480px; width: 100%; height: auto; display: block; margin-top: 1.5rem; margin-bottom: 1.5rem;">
-                            <% } %>
-
-                            <% if (activeSemester.id==='the-sia-vol-2' ) { %>
+                            <% if (activeSemester.id==='underwater-camp' ) { %>
                               <hr>
-                              <img src="/thesia_vol.2_a3.png" alt="THE SIA Vol.2 Poster"
+                              <video autoplay loop muted playsinline preload="auto"
+                                style="max-width: 480px; width: 100%; height: auto; display: block; margin-top: 1.5rem; margin-bottom: 1.5rem; border: none;">
+                                <source src="/underwater-camp-poster.mp4?v=2" type="video/mp4">
+                              </video>
+                              <% } %>
+
+                            <% if (activeSemester.id==='sunset-camp' ) { %>
+                              <hr>
+                              <img src="/SunsetCamp.jpeg" alt="Sunset Camp Poster"
                                 style="max-width: 480px; width: 100%; height: auto; display: block; margin-top: 1.5rem; margin-bottom: 1.5rem;">
                               <% } %>
 
-                                <% if (activeSemester.id==='춤출자유vol-2' ) { %>
+                                <% if (activeSemester.id==='dance-marathon' ) { %>
                                   <hr>
-                                  <div class="video-archive-wrapper" style="position: relative; max-width: 480px; width: 100%; border: none; margin-top: 1rem;">
-                                    <video class="archive-video" autoplay loop muted playsinline preload="auto" style="width: 100%; height: auto; display: block; border: none;">
-                                      <source
-                                        src="https://pysxtikwokpcyfjstdyv.supabase.co/storage/v1/object/public/videos/DancefreedomVol2.mp4"
-                                        type="video/mp4">
-                                    </video>
-                                    <button type="button" class="sound-mute-btn" onclick="toggleMute(this)" title="소리 켜기/끄기" style="position: absolute; bottom: 12px; right: 12px; background: rgba(0, 0, 0, 0.65); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); z-index: 10; transition: all 0.2s ease;">
-                                      <!-- Muted icon (default) -->
-                                      <svg class="icon-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
-                                      </svg>
-                                      <!-- Unmuted icon -->
-                                      <svg class="icon-unmuted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
-                                        <path d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                                      </svg>
-                                    </button>
-                                  </div>
+                                  <img src="/dancemarathon_poster.PNG?v=1" alt="DANCE MARATHON Poster"
+                                    style="max-width: 480px; width: 100%; height: auto; display: block; margin-top: 1.5rem; margin-bottom: 1.5rem;">
                                   <% } %>
 
-                                    <% if (activeSemester.id==='춤출자유vol-1' ) { %>
+                                    <% if (activeSemester.id==='the-sia-vol-2' ) { %>
                                       <hr>
-                                      <div class="video-archive-wrapper" style="position: relative; max-width: 480px; width: 100%; border: none; margin-top: 1rem;">
-                                        <video class="archive-video" autoplay loop muted playsinline preload="auto" style="width: 100%; height: auto; display: block; border: none;">
-                                          <source
-                                            src="https://pysxtikwokpcyfjstdyv.supabase.co/storage/v1/object/public/videos/meottearo.mp4#t=30"
-                                            type="video/mp4">
-                                        </video>
-                                        <button type="button" class="sound-mute-btn" onclick="toggleMute(this)" title="소리 켜기/끄기" style="position: absolute; bottom: 12px; right: 12px; background: rgba(0, 0, 0, 0.65); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); z-index: 10; transition: all 0.2s ease;">
-                                          <!-- Muted icon (default) -->
-                                          <svg class="icon-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
-                                          </svg>
-                                          <!-- Unmuted icon -->
-                                          <svg class="icon-unmuted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;">
-                                            <path d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                                          </svg>
-                                        </button>
-                                      </div>
+                                      <img src="/thesia_vol.2_a3.png" alt="THE SIA Vol.2 Poster"
+                                        style="max-width: 480px; width: 100%; height: auto; display: block; margin-top: 1.5rem; margin-bottom: 1.5rem;">
                                       <% } %>
 
-                                      <script>
-                                        function toggleMute(btn) {
-                                          const wrapper = btn.closest('.video-archive-wrapper');
-                                          const video = wrapper ? wrapper.querySelector('video') : null;
-                                          if (!video) return;
+                                        <% if (activeSemester.id==='춤출자유vol-2' ) { %>
+                                          <hr>
+                                          <div class="video-archive-wrapper"
+                                            style="position: relative; max-width: 480px; width: 100%; border: none; margin-top: 1rem;">
+                                            <video class="archive-video" autoplay loop muted playsinline preload="auto"
+                                              style="width: 100%; height: auto; display: block; border: none;">
+                                              <source
+                                                src="https://pysxtikwokpcyfjstdyv.supabase.co/storage/v1/object/public/videos/DancefreedomVol2.mp4"
+                                                type="video/mp4">
+                                            </video>
+                                            <button type="button" class="sound-mute-btn" onclick="toggleMute(this)"
+                                              title="소리 켜기/끄기"
+                                              style="position: absolute; bottom: 12px; right: 12px; background: rgba(0, 0, 0, 0.65); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); z-index: 10; transition: all 0.2s ease;">
+                                              <!-- Muted icon (default) -->
+                                              <svg class="icon-muted" width="18" height="18" viewBox="0 0 24 24"
+                                                fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+                                              </svg>
+                                              <!-- Unmuted icon -->
+                                              <svg class="icon-unmuted" width="18" height="18" viewBox="0 0 24 24"
+                                                fill="none" stroke="currentColor" stroke-width="2"
+                                                style="display: none;">
+                                                <path
+                                                  d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                              </svg>
+                                            </button>
+                                          </div>
+                                          <% } %>
 
-                                          video.muted = !video.muted;
-                                          const iconMuted = btn.querySelector('.icon-muted');
-                                          const iconUnmuted = btn.querySelector('.icon-unmuted');
-
-                                          if (video.muted) {
-                                            if (iconMuted) iconMuted.style.display = 'block';
-                                            if (iconUnmuted) iconUnmuted.style.display = 'none';
-                                            btn.style.background = 'rgba(0, 0, 0, 0.65)';
-                                          } else {
-                                            if (iconMuted) iconMuted.style.display = 'none';
-                                            if (iconUnmuted) iconUnmuted.style.display = 'block';
-                                            btn.style.background = 'var(--color-high, #196f3d)';
-                                          }
-                                        }
-                                      </script>
-
-                                            <% if (activeSemester.id==='다놀다농' ) { %>
-                                              <script>
-                                                document.addEventListener('DOMContentLoaded', function () {
-                                                  // Diagonal poster hover / touch interaction
-                                                  const diagonalContainer = document.querySelector('.poster-diagonal-container');
-                                                  if (diagonalContainer) {
-                                                    const posters = Array.from(diagonalContainer.querySelectorAll('.diagonal-poster'));
-                                                    let currentMaxZ = 10;
-                                                    
-                                                    posters.forEach(poster => {
-                                                      const bringToTop = () => {
-                                                        currentMaxZ += 1;
-                                                        poster.style.zIndex = currentMaxZ;
-                                                      };
-                                                      
-                                                      // Hover events (mouse)
-                                                      poster.addEventListener('mouseenter', bringToTop);
-                                                      
-                                                      // Touch events (mobile)
-                                                      poster.addEventListener('touchstart', (e) => {
-                                                        posters.forEach(p => p.classList.remove('active-hover'));
-                                                        poster.classList.add('active-hover');
-                                                        bringToTop();
-                                                      });
-                                                    });
-
-                                                    // Clicking outside container resets mobile touch active state
-                                                    document.addEventListener('touchstart', (e) => {
-                                                      if (!diagonalContainer.contains(e.target)) {
-                                                        posters.forEach(p => {
-                                                          p.classList.remove('active-hover');
-                                                        });
-                                                      }
-                                                    });
-                                                  }
-
-                                                  const form = document.getElementById('booking-form');
-                                                  const errorDiv = document.getElementById('form-error');
-                                                  const successDiv = document.getElementById('booking-success');
-                                                  const resCode = document.getElementById('res-code');
-                                                  const resName = document.getElementById('res-name');
-                                                  const resDetail = document.getElementById('res-detail');
-
-                                                  if (!form) return;
-
-                                                  const privacyConsent = document.getElementById('privacy-consent');
-                                                  const submitBtn = form.querySelector('.submit-btn');
-
-                                                  function formatPhoneNumber(val) {
-                                                    const nums = val.replace(/[^0-9]/g, '');
-                                                    if (nums.length <= 3) return nums;
-                                                    if (nums.length <= 7) return `${nums.slice(0, 3)}-${nums.slice(3)}`;
-                                                    if (nums.length <= 11) return `${nums.slice(0, 3)}-${nums.slice(3, nums.length - 4)}-${nums.slice(nums.length - 4)}`;
-                                                    return `${nums.slice(0, 3)}-${nums.slice(3, 7)}-${nums.slice(7, 11)}`;
-                                                  }
-
-                                                  function isValidKoreanPhone(val) {
-                                                    const nums = val.replace(/[^0-9]/g, '');
-                                                    const mobileRegex = /^01[016789]\d{7,8}$/;
-                                                    const landlineRegex = /^0(2|[3-6][1-5])\d{7,8}$/;
-                                                    return mobileRegex.test(nums) || landlineRegex.test(nums);
-                                                  }
-
-                                                  const phoneInput = document.getElementById('phone');
-                                                  if (phoneInput) {
-                                                    phoneInput.setAttribute('maxlength', '13');
-                                                    phoneInput.addEventListener('input', function () {
-                                                      this.value = formatPhoneNumber(this.value);
-                                                    });
-                                                  }
-
-                                                  if (submitBtn) {
-                                                    submitBtn.disabled = true;
-                                                  }
-
-                                                  form.addEventListener('submit', function (e) {
-                                                    e.preventDefault();
-                                                  });
-                                                });
-                                              </script>
+                                            <% if (activeSemester.id==='춤출자유vol-1' ) { %>
+                                              <hr>
+                                              <div class="video-archive-wrapper"
+                                                style="position: relative; max-width: 480px; width: 100%; border: none; margin-top: 1rem;">
+                                                <video class="archive-video" autoplay loop muted playsinline
+                                                  preload="auto"
+                                                  style="width: 100%; height: auto; display: block; border: none;">
+                                                  <source
+                                                    src="https://pysxtikwokpcyfjstdyv.supabase.co/storage/v1/object/public/videos/meottearo.mp4#t=30"
+                                                    type="video/mp4">
+                                                </video>
+                                                <button type="button" class="sound-mute-btn" onclick="toggleMute(this)"
+                                                  title="소리 켜기/끄기"
+                                                  style="position: absolute; bottom: 12px; right: 12px; background: rgba(0, 0, 0, 0.65); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(4px); z-index: 10; transition: all 0.2s ease;">
+                                                  <!-- Muted icon (default) -->
+                                                  <svg class="icon-muted" width="18" height="18" viewBox="0 0 24 24"
+                                                    fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+                                                  </svg>
+                                                  <!-- Unmuted icon -->
+                                                  <svg class="icon-unmuted" width="18" height="18" viewBox="0 0 24 24"
+                                                    fill="none" stroke="currentColor" stroke-width="2"
+                                                    style="display: none;">
+                                                    <path
+                                                      d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+                                                  </svg>
+                                                </button>
+                                              </div>
                                               <% } %>
 
-                                                <% if (activeSemester.id==='춤출자유vol-2' && false) { %>
+                                                <script>
+                                                  function toggleMute(btn) {
+                                                    const wrapper = btn.closest('.video-archive-wrapper');
+                                                    const video = wrapper ? wrapper.querySelector('video') : null;
+                                                    if (!video) return;
 
+                                                    video.muted = !video.muted;
+                                                    const iconMuted = btn.querySelector('.icon-muted');
+                                                    const iconUnmuted = btn.querySelector('.icon-unmuted');
+
+                                                    if (video.muted) {
+                                                      if (iconMuted) iconMuted.style.display = 'block';
+                                                      if (iconUnmuted) iconUnmuted.style.display = 'none';
+                                                      btn.style.background = 'rgba(0, 0, 0, 0.65)';
+                                                    } else {
+                                                      if (iconMuted) iconMuted.style.display = 'none';
+                                                      if (iconUnmuted) iconUnmuted.style.display = 'block';
+                                                      btn.style.background = 'var(--color-high, #196f3d)';
+                                                    }
+                                                  }
+                                                </script>
+
+                                                <% if (activeSemester.id==='다놀다농' ) { %>
                                                   <script>
                                                     document.addEventListener('DOMContentLoaded', function () {
+                                                      // Diagonal poster hover / touch interaction
+                                                      const diagonalContainer = document.querySelector('.poster-diagonal-container');
+                                                      if (diagonalContainer) {
+                                                        const posters = Array.from(diagonalContainer.querySelectorAll('.diagonal-poster'));
+                                                        let currentMaxZ = 10;
+
+                                                        posters.forEach(poster => {
+                                                          const bringToTop = () => {
+                                                            currentMaxZ += 1;
+                                                            poster.style.zIndex = currentMaxZ;
+                                                          };
+
+                                                          // Hover events (mouse)
+                                                          poster.addEventListener('mouseenter', bringToTop);
+
+                                                          // Touch events (mobile)
+                                                          poster.addEventListener('touchstart', (e) => {
+                                                            posters.forEach(p => p.classList.remove('active-hover'));
+                                                            poster.classList.add('active-hover');
+                                                            bringToTop();
+                                                          });
+                                                        });
+
+                                                        // Clicking outside container resets mobile touch active state
+                                                        document.addEventListener('touchstart', (e) => {
+                                                          if (!diagonalContainer.contains(e.target)) {
+                                                            posters.forEach(p => {
+                                                              p.classList.remove('active-hover');
+                                                            });
+                                                          }
+                                                        });
+                                                      }
+
                                                       const form = document.getElementById('booking-form');
                                                       const errorDiv = document.getElementById('form-error');
                                                       const successDiv = document.getElementById('booking-success');
+                                                      const resCode = document.getElementById('res-code');
                                                       const resName = document.getElementById('res-name');
-                                                      const resetBtn = document.getElementById('reset-booking-btn');
+                                                      const resDetail = document.getElementById('res-detail');
 
                                                       if (!form) return;
 
                                                       const privacyConsent = document.getElementById('privacy-consent');
                                                       const submitBtn = form.querySelector('.submit-btn');
 
-                                                      if (privacyConsent && submitBtn) {
-                                                        submitBtn.disabled = !privacyConsent.checked;
+                                                      function formatPhoneNumber(val) {
+                                                        const nums = val.replace(/[^0-9]/g, '');
+                                                        if (nums.length <= 3) return nums;
+                                                        if (nums.length <= 7) return `${nums.slice(0, 3)}-${nums.slice(3)}`;
+                                                        if (nums.length <= 11) return `${nums.slice(0, 3)}-${nums.slice(3, nums.length - 4)}-${nums.slice(nums.length - 4)}`;
+                                                        return `${nums.slice(0, 3)}-${nums.slice(3, 7)}-${nums.slice(7, 11)}`;
+                                                      }
 
-                                                        privacyConsent.addEventListener('change', function () {
-                                                          submitBtn.disabled = !this.checked;
-                                                        });
+                                                      function isValidKoreanPhone(val) {
+                                                        const nums = val.replace(/[^0-9]/g, '');
+                                                        const mobileRegex = /^01[016789]\d{7,8}$/;
+                                                        const landlineRegex = /^0(2|[3-6][1-5])\d{7,8}$/;
+                                                        return mobileRegex.test(nums) || landlineRegex.test(nums);
+                                                      }
 
-                                                        form.addEventListener('reset', function () {
-                                                          submitBtn.disabled = true;
+                                                      const phoneInput = document.getElementById('phone');
+                                                      if (phoneInput) {
+                                                        phoneInput.setAttribute('maxlength', '13');
+                                                        phoneInput.addEventListener('input', function () {
+                                                          this.value = formatPhoneNumber(this.value);
                                                         });
+                                                      }
+
+                                                      if (submitBtn) {
+                                                        submitBtn.disabled = true;
                                                       }
 
                                                       form.addEventListener('submit', function (e) {
                                                         e.preventDefault();
-                                                        errorDiv.style.display = 'none';
-
-                                                        const name = document.getElementById('name').value.trim();
-                                                        const studentId = document.getElementById('studentId').value.trim();
-                                                        const phone = document.getElementById('phone').value.trim();
-                                                        const privacyConsent = document.getElementById('privacy-consent');
-                                                        const tickets = 1; // Always 1 ticket
-
-                                                        if (!name || !studentId || !phone) {
-                                                          errorDiv.textContent = '모든 필드를 올바르게 입력해 주세요.';
-                                                          errorDiv.style.display = 'block';
-                                                          return;
-                                                        }
-
-                                                        if (privacyConsent && !privacyConsent.checked) {
-                                                          errorDiv.textContent = '개인정보 수집 및 이용 동의는 필수입니다.';
-                                                          errorDiv.style.display = 'block';
-                                                          return;
-                                                        }
-
-                                                        const submitBtn = form.querySelector('.submit-btn');
-                                                        const originalText = submitBtn.textContent;
-                                                        submitBtn.disabled = true;
-                                                        submitBtn.textContent = '처리 중 (PROCESSING...)';
-
-                                                        fetch('/projects/춤출자유vol-2/book', {
-                                                          method: 'POST',
-                                                          headers: {
-                                                            'Content-Type': 'application/json',
-                                                          },
-                                                          body: JSON.stringify({ name, studentId, phone, tickets })
-                                                        })
-                                                          .then(res => res.json())
-                                                          .then(data => {
-                                                            submitBtn.disabled = false;
-                                                            submitBtn.textContent = originalText;
-
-                                                            if (data.error) {
-                                                              errorDiv.textContent = data.error;
-                                                              errorDiv.style.display = 'block';
-                                                            } else if (data.success) {
-                                                              // Populate success state details
-                                                              resName.textContent = data.booking.name;
-
-                                                              // Hide form, show success state
-                                                              form.style.display = 'none';
-                                                              successDiv.style.display = 'block';
-                                                            }
-                                                          })
-                                                          .catch(err => {
-                                                            submitBtn.disabled = false;
-                                                            submitBtn.textContent = originalText;
-                                                            errorDiv.textContent = '서버 통신 오류가 발생했습니다. 다시 시도해 주세요.';
-                                                            errorDiv.style.display = 'block';
-                                                          });
                                                       });
-
-                                                      if (resetBtn) {
-                                                        resetBtn.addEventListener('click', function () {
-                                                          form.reset();
-                                                          form.style.display = 'block';
-                                                          successDiv.style.display = 'none';
-                                                        });
-                                                      }
                                                     });
                                                   </script>
                                                   <% } %>
 
-                                                    <div class="projects">
-                                                      <% if (projects.length===0) { %>
-                                                        <% if (!activeSemester.description) { %>
-                                                          <p>No projects documented for this semester yet.</p>
-                                                          <% } %>
-                                                            <% } else { %>
-                                                              <% projects.forEach(function(p) { %>
-                                                                <% const student=db.getStudent(p.studentId); %>
-                                                                  <a class="project block"
-                                                                    href="/projects/<%= activeSemester.id %>/<%= p.slug %>">
-                                                                    <img class="thumb" src="<%= p.thumbUrl %>"
-                                                                      alt="preview image of <%= p.title %>">
-                                                                    <div>
-                                                                      <h2>
-                                                                        <%= student ? student.name : 'Student' %>
-                                                                      </h2>
-                                                                      <h3 class="bold">
-                                                                        <%= p.title %>
-                                                                      </h3>
-                                                                    </div>
-                                                                  </a>
-                                                                  <% }); %>
-                                                                    <% } %>
-                                                    </div>
+                                                    <% if (activeSemester.id==='춤출자유vol-2' && false) { %>
+
+                                                      <script>
+                                                        document.addEventListener('DOMContentLoaded', function () {
+                                                          const form = document.getElementById('booking-form');
+                                                          const errorDiv = document.getElementById('form-error');
+                                                          const successDiv = document.getElementById('booking-success');
+                                                          const resName = document.getElementById('res-name');
+                                                          const resetBtn = document.getElementById('reset-booking-btn');
+
+                                                          if (!form) return;
+
+                                                          const privacyConsent = document.getElementById('privacy-consent');
+                                                          const submitBtn = form.querySelector('.submit-btn');
+
+                                                          if (privacyConsent && submitBtn) {
+                                                            submitBtn.disabled = !privacyConsent.checked;
+
+                                                            privacyConsent.addEventListener('change', function () {
+                                                              submitBtn.disabled = !this.checked;
+                                                            });
+
+                                                            form.addEventListener('reset', function () {
+                                                              submitBtn.disabled = true;
+                                                            });
+                                                          }
+
+                                                          form.addEventListener('submit', function (e) {
+                                                            e.preventDefault();
+                                                            errorDiv.style.display = 'none';
+
+                                                            const name = document.getElementById('name').value.trim();
+                                                            const studentId = document.getElementById('studentId').value.trim();
+                                                            const phone = document.getElementById('phone').value.trim();
+                                                            const privacyConsent = document.getElementById('privacy-consent');
+                                                            const tickets = 1; // Always 1 ticket
+
+                                                            if (!name || !studentId || !phone) {
+                                                              errorDiv.textContent = '모든 필드를 올바르게 입력해 주세요.';
+                                                              errorDiv.style.display = 'block';
+                                                              return;
+                                                            }
+
+                                                            if (privacyConsent && !privacyConsent.checked) {
+                                                              errorDiv.textContent = '개인정보 수집 및 이용 동의는 필수입니다.';
+                                                              errorDiv.style.display = 'block';
+                                                              return;
+                                                            }
+
+                                                            const submitBtn = form.querySelector('.submit-btn');
+                                                            const originalText = submitBtn.textContent;
+                                                            submitBtn.disabled = true;
+                                                            submitBtn.textContent = '처리 중 (PROCESSING...)';
+
+                                                            fetch('/projects/춤출자유vol-2/book', {
+                                                              method: 'POST',
+                                                              headers: {
+                                                                'Content-Type': 'application/json',
+                                                              },
+                                                              body: JSON.stringify({ name, studentId, phone, tickets })
+                                                            })
+                                                              .then(res => res.json())
+                                                              .then(data => {
+                                                                submitBtn.disabled = false;
+                                                                submitBtn.textContent = originalText;
+
+                                                                if (data.error) {
+                                                                  errorDiv.textContent = data.error;
+                                                                  errorDiv.style.display = 'block';
+                                                                } else if (data.success) {
+                                                                  // Populate success state details
+                                                                  resName.textContent = data.booking.name;
+
+                                                                  // Hide form, show success state
+                                                                  form.style.display = 'none';
+                                                                  successDiv.style.display = 'block';
+                                                                }
+                                                              })
+                                                              .catch(err => {
+                                                                submitBtn.disabled = false;
+                                                                submitBtn.textContent = originalText;
+                                                                errorDiv.textContent = '서버 통신 오류가 발생했습니다. 다시 시도해 주세요.';
+                                                                errorDiv.style.display = 'block';
+                                                              });
+                                                          });
+
+                                                          if (resetBtn) {
+                                                            resetBtn.addEventListener('click', function () {
+                                                              form.reset();
+                                                              form.style.display = 'block';
+                                                              successDiv.style.display = 'none';
+                                                            });
+                                                          }
+                                                        });
+                                                      </script>
+                                                      <% } %>
+
+                                                        <div class="projects">
+                                                          <% if (projects.length===0) { %>
+                                                            <% if (!activeSemester.description) { %>
+                                                              <p>No projects documented for this semester yet.</p>
+                                                              <% } %>
+                                                                <% } else { %>
+                                                                  <% projects.forEach(function(p) { %>
+                                                                    <% const student=db.getStudent(p.studentId); %>
+                                                                      <a class="project block"
+                                                                        href="/projects/<%= activeSemester.id %>/<%= p.slug %>">
+                                                                        <img class="thumb" src="<%= p.thumbUrl %>"
+                                                                          alt="preview image of <%= p.title %>">
+                                                                        <div>
+                                                                          <h2>
+                                                                            <%= student ? student.name : 'Student' %>
+                                                                          </h2>
+                                                                          <h3 class="bold">
+                                                                            <%= p.title %>
+                                                                          </h3>
+                                                                        </div>
+                                                                      </a>
+                                                                      <% }); %>
+                                                                        <% } %>
+                                                        </div>
     </section>
   </main>
 
